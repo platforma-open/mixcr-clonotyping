@@ -44,6 +44,10 @@ self.body(func(inputs) {
 
 	features := presetTraits.assemblingFeatures(presetContent)
 
+	inPlan := {}
+	for c in plan.commands {
+		inPlan[c.key] = true
+	}
 	seen := {}
 	steps := []
 	for c in plan.commands {
@@ -54,15 +58,13 @@ self.body(func(inputs) {
 		}
 		seen[c.key] = true
 		step := { step: c.key, class: stepClass, defaultRule: _ruleOf(row) }
-		// The floor of the align-report sizing, which the step takes once the align report
-		// carries an estimate (on "cell", only for a plasma sample). A memFloor override replaces it.
+		// The floor of the report sizing, which the step takes once the report its row reads is
+		// in hand: the align report's clone estimate, or on "cell" the UMI count of `mitool
+		// refine-tags`. A memFloor override replaces it.
 		clone := resources.cloneRow(c.key, stepClass, features)
-		if !is_undefined(clone) {
+		if !is_undefined(clone) && !is_undefined(inPlan[resources.reportStep(clone)]) {
 			step.cloneFloor = clone.memFloor
-			// On "cell" the floor holds only for a plasma sample: one whose ratio is below this.
-			if !is_undefined(clone.plasmaBelow) {
-				step.plasmaBelow = clone.plasmaBelow
-			}
+			step.sizedBy = is_undefined(clone.memPerMUmis) ? "clones" : "umis"
 		}
 		steps = append(steps, step)
 	}

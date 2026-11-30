@@ -51,21 +51,15 @@ function setMemFloor(step: string, v: number | undefined) {
 }
 
 // "default" when the step's rule is unknown: it came from a run's logs, not a plan or a request.
-// A step sized from the clone estimate shows that sizing's floor; when only plasma samples take
-// that sizing, the default and the plasma floor.
+// A step sized from a report shows that sizing and its floor.
 function placeholder(req: {
   defaultRule?: StepRule;
   cloneFloor?: number;
-  plasmaBelow?: number;
+  sizedBy?: "clones" | "umis";
 }): string {
-  if (
-    req.cloneFloor !== undefined &&
-    req.plasmaBelow !== undefined &&
-    req.defaultRule !== undefined
-  ) {
-    return `default (${req.defaultRule.memFloor}), plasma ≥ ${req.cloneFloor}`;
+  if (req.cloneFloor !== undefined) {
+    return `by ${req.sizedBy === "umis" ? "UMI" : "clone"} count (≥ ${req.cloneFloor})`;
   }
-  if (req.cloneFloor !== undefined) return `by clone count (≥ ${req.cloneFloor})`;
   return req.defaultRule === undefined ? "default" : `default (${req.defaultRule.memFloor})`;
 }
 </script>
@@ -93,8 +87,8 @@ function placeholder(req: {
       <PlTooltip class="info" position="top">
         <template #tooltip>
           The least memory the step gets, whatever its input size. Leave blank to use the default
-          shown in grey. A step sized by clone count gets more when align estimates more clones; a
-          plasma-rich single-cell sample gets at least the plasma value.
+          shown in grey. A step sized by clone or UMI count gets more when an earlier step counts
+          more clones or UMIs.
         </template>
       </PlTooltip>
     </span>
