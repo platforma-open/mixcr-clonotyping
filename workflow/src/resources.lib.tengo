@@ -100,16 +100,17 @@ _CLONE_ROWS := [
 
 	// "cell", UMI rows, read from the `mitool refine-tags` report (report: "mitool-refine-tags"):
 	//
-	//     ram = max(input request, memFloor, memPerMUmis x M UMIs)
+	//     ram = max(input request, memPerMUmis x M UMIs)
 	//
-	// rounded up to a whole GiB, where `M UMIs` is the UMI tag's output diversity, in millions.
+	// rounded up to a whole GiB, where `M UMIs` is the UMI tag's diversity after correction, in
+	// millions. The floor is the input row's.
 	// The steps hold one record per UMI, so memory follows the UMI count, not the input size: a
 	// library of cells rich in Ig mRNA (plasma cells) has about one read per UMI and many times
 	// the records of another library of the same size.
 	// Set from one 10x 5' BCR dataset: 26-59 M UMIs at 1.2-1.6 reads per UMI needed 32 to over
 	// 60 GiB in `assemble`; samples with under 3 M UMIs peaked at 17-22 GiB.
-	{ step: "refineTagsAndSort", class: "cell", feature: "any", report: "mitool-refine-tags", memFloor: 32, memPerMUmis: 1.0 },
-	{ step: "assemble", class: "cell", feature: "any", report: "mitool-refine-tags", memFloor: 32, memPerMUmis: 1.8 }
+	{ step: "refineTagsAndSort", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.0 },
+	{ step: "assemble", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.8 }
 ]
 
 // The step whose report a clone row reads, and the report file of that step: "json" for the
@@ -286,6 +287,16 @@ reportStep := func(row) {
 	return is_undefined(row.report) ? "align" : row.report
 }
 
+// reportSource returns the key of the step whose report sizes `step`, or undefined when `step`
+// has no cloneRow or `inPlan` (a set of step keys) lacks that step.
+reportSource := func(step, cls, features, inPlan) {
+	row := cloneRow(step, cls, features)
+	if is_undefined(row) || !inPlan[reportStep(row)] {
+		return undefined
+	}
+	return reportStep(row)
+}
+
 // reportFormat returns "json" or "text": which report file of step `key` the sizing reads.
 reportFormat := func(key) {
 	return _REPORT_FORMATS[key]
@@ -293,12 +304,13 @@ reportFormat := func(key) {
 
 // parseReport returns the report of step `key` as the sizing reads it, from the bytes of its
 // file: the decoded JSON of the align report; { umis } for the `mitool refine-tags` text report,
-// umis undefined when the report has no UMI tag.
+// umis undefined when the report has no UMI tag. Without UMI correction, MiTool prints
+// `UMI diversity` in place of `UMI output diversity`.
 parseReport := func(key, data) {
 	if reportFormat(key) == "json" {
 		return json.decode(data)
 	}
-	m := text.re_find("UMI output diversity: ([0-9]+)", string(data), 1)
+	m := text.re_find("UMI (?:output )?diversity: ([0-9]+)", string(data), 1)
 	return { umis: is_undefined(m) ? undefined : int(m[0][1].text) }
 }
 
@@ -331,9 +343,8 @@ reportRam := func(step, cls, features, res, report) {
 	}
 	eff := effective(lookup(step, cls), res).row
 	gib := int(math.ceil(row.memPerMUmis * float(report.umis) / 1000000.0))
-	floor := gib > row.memFloor ? gib : row.memFloor
-	if floor > eff.memFloor {
-		eff.memFloor = floor
+	if gib > eff.memFloor {
+		eff.memFloor = gib
 	}
 	return ram(eff)
 }
@@ -365,6 +376,7 @@ export {
 	reportRow: reportRow,
 	ramFromReport: ramFromReport,
 	reportStep: reportStep,
+	reportSource: reportSource,
 	reportFormat: reportFormat,
 	parseReport: parseReport,
 	reportRam: reportRam,

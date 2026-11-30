@@ -70,11 +70,7 @@ run := func(plan, from, ctx) {
 	}
 	// The key of the step whose report sizes c, or undefined.
 	reportOf := func(c) {
-		row := resources.cloneRow(c.key, ctx.stepClass, ctx.features)
-		if is_undefined(row) || !inPlan[resources.reportStep(row)] {
-			return undefined
-		}
-		return resources.reportStep(row)
+		return resources.reportSource(c.key, ctx.stepClass, ctx.features, inPlan)
 	}
 	reportKey := undefined
 	if is_undefined(ctx.report) {

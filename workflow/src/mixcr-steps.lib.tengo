@@ -109,10 +109,9 @@ stepsOf := func(stepsFile) {
 // textReport, writesFinalOutput }: stageSteps and stageBlock list file names, stageReads is true
 // when the step reads the reads, save lists the files the step writes, jsonReport and textReport
 // are the ones of them the step's `--json-report` and `--report` name (undefined without that
-// option), and writesFinalOutput is true
-// when one of them is the clones or the qc result. logKey leads with the run position, zero-padded,
-// so the step that has got furthest sorts last. clns is the file `qc` reads, qcJson the report
-// `qc` writes.
+// option), and writesFinalOutput is true when one of them is the clones or the qc result. logKey
+// leads with the run position, zero-padded, so the step that has got furthest sorts last. clns is
+// the file `qc` reads, qcJson the report `qc` writes.
 //
 // blockFiles is keyed by the file names the block provides; readsPattern is the argument that
 // names the reads.

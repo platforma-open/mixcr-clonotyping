@@ -60,11 +60,12 @@ self.body(func(inputs) {
 		step := { step: c.key, class: stepClass, defaultRule: _ruleOf(row) }
 		// The floor of the report sizing, which the step takes once the report its row reads is
 		// in hand: the align report's clone estimate, or on "cell" the UMI count of `mitool
-		// refine-tags`. A memFloor override replaces it.
-		clone := resources.cloneRow(c.key, stepClass, features)
-		if !is_undefined(clone) && !is_undefined(inPlan[resources.reportStep(clone)]) {
-			step.cloneFloor = clone.memFloor
-			step.sizedBy = is_undefined(clone.memPerMUmis) ? "clones" : "umis"
+		// refine-tags`, which keeps the input row's floor. A memFloor override replaces it.
+		if !is_undefined(resources.reportSource(c.key, stepClass, features, inPlan)) {
+			clone := resources.cloneRow(c.key, stepClass, features)
+			umis := !is_undefined(clone.memPerMUmis)
+			step.cloneFloor = umis ? row.memFloor : clone.memFloor
+			step.sizedBy = umis ? "umis" : "clones"
 		}
 		steps = append(steps, step)
 	}

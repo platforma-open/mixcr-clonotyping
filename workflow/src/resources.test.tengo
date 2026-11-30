@@ -231,6 +231,10 @@ TestReportSources := func() {
 	test.isEqual("mitool-refine-tags", rs.reportStep(rs.cloneRow("assemble", "cell", ["VDJRegion"])))
 	test.isEqual("json", rs.reportFormat("align"))
 	test.isEqual("text", rs.reportFormat("mitool-refine-tags"))
+	tenX := { "mitool-refine-tags": true, refineTagsAndSort: true, assemble: true }
+	test.isEqual("mitool-refine-tags", rs.reportSource("assemble", "cell", ["VDJRegion"], tenX))
+	test.isTrue(is_undefined(rs.reportSource("assemble", "cell", ["VDJRegion"], { assemble: true })))
+	test.isTrue(is_undefined(rs.reportSource("align", "cell", ["VDJRegion"], tenX)))
 }
 
 TestParseReport := func() {
@@ -238,6 +242,8 @@ TestParseReport := func() {
 		"UMI correction report:\n  UMI input diversity: 2171208\n  UMI output diversity: 1993454 (91.81%)\n"
 	test.isEqual(1993454, rs.parseReport("mitool-refine-tags", bytes(refineTags)).umis)
 	test.isTrue(is_undefined(rs.parseReport("mitool-refine-tags", bytes("CELL output diversity: 81051 (29.24%)\n")).umis))
+	// Without UMI correction.
+	test.isEqual(2171208, rs.parseReport("mitool-refine-tags", bytes("UMI report:\n  UMI diversity: 2171208\n")).umis)
 	test.isEqual(30174007, rs.parseReport("align", bytes("{\"aligned\": 30174007}")).aligned)
 }
 
