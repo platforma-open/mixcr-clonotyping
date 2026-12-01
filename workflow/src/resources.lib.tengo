@@ -107,8 +107,9 @@ _CLONE_ROWS := [
 	// The steps hold one record per UMI, so memory follows the UMI count, not the input size: a
 	// library of cells rich in Ig mRNA (plasma cells) has about one read per UMI and many times
 	// the records of another library of the same size.
-	// Set from one 10x 5' BCR dataset: 26-59 M UMIs at 1.2-1.6 reads per UMI needed 32 to over
-	// 60 GiB in `assemble`; samples with under 3 M UMIs peaked at 17-22 GiB.
+	// Set from one published 10x 5' BCR dataset (Agrafiotis et al. 2023, iScience, ENA
+	// PRJEB64695): 26-59 M UMIs at 1.2-1.6 reads per UMI needed 32 to over 60 GiB in `assemble`;
+	// samples with under 3 M UMIs peaked at 17-22 GiB.
 	{ step: "refineTagsAndSort", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.0 },
 	{ step: "assemble", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.8 }
 ]
