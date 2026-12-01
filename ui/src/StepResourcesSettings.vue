@@ -55,12 +55,12 @@ function setMemFloor(step: string, v: number | undefined) {
 function placeholder(req: {
   defaultRule?: StepRule;
   cloneFloor?: number;
-  sizedBy?: "clones" | "umis";
+  sizedBy?: "umis";
 }): string {
-  if (req.cloneFloor !== undefined) {
-    return `by ${req.sizedBy === "umis" ? "UMI" : "clone"} count (≥ ${req.cloneFloor})`;
-  }
-  return req.defaultRule === undefined ? "default" : `default (${req.defaultRule.memFloor})`;
+  if (req.cloneFloor !== undefined) return `by clone count (≥ ${req.cloneFloor})`;
+  if (req.defaultRule === undefined) return "default";
+  if (req.sizedBy === "umis") return `by UMI count (≥ ${req.defaultRule.memFloor})`;
+  return `default (${req.defaultRule.memFloor})`;
 }
 </script>
 

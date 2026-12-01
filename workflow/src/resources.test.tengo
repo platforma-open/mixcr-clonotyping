@@ -227,8 +227,6 @@ TestCloneRowsByClassAndFeature := func() {
 }
 
 TestReportSources := func() {
-	test.isEqual("align", rs.reportStep(rs.cloneRow("assemble", "none", ["VDJRegion"])))
-	test.isEqual("mitool-refine-tags", rs.reportStep(rs.cloneRow("assemble", "cell", ["VDJRegion"])))
 	test.isEqual("json", rs.reportFormat("align"))
 	test.isEqual("text", rs.reportFormat("mitool-refine-tags"))
 	tenX := { "mitool-refine-tags": true, refineTagsAndSort: true, assemble: true }

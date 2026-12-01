@@ -55,7 +55,7 @@ splitLog := func(logs, afterAlignLog) {
 // report that sizes the clone rows (resources.parseReport), undefined until it is ready.
 //
 // A step is sized from a report when it has a clone row and the plan runs the step that row
-// reads (resources.reportStep). Without ctx.report, run stops before the first such step and
+// reads (resources.reportSource). Without ctx.report, run stops before the first such step and
 // returns { stopAt, report, reportStep }: that step's index, the report file's content resource
 // and the key of the step that wrote it. It returns {} when it ran every step.
 //
@@ -72,13 +72,19 @@ run := func(plan, from, ctx) {
 	reportOf := func(c) {
 		return resources.reportSource(c.key, ctx.stepClass, ctx.features, inPlan)
 	}
+	// One report per run: ctx.report sizes every step after the stop.
 	reportKey := undefined
-	if is_undefined(ctx.report) {
-		for i, c in plan.commands {
-			if i >= from && is_undefined(reportKey) {
-				reportKey = reportOf(c)
-			}
+	for i, c in plan.commands {
+		key := reportOf(c)
+		if i < from || is_undefined(key) {
+			continue
 		}
+		ll.assert(is_undefined(reportKey) || key == reportKey,
+			"the steps of one run are sized from two reports, %v and %v", reportKey, key)
+		reportKey = key
+	}
+	if !is_undefined(ctx.report) {
+		reportKey = undefined
 	}
 
 	reportContent := undefined

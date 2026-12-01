@@ -375,7 +375,6 @@ export {
 	sizedByReport: sizedByReport,
 	reportRow: reportRow,
 	ramFromReport: ramFromReport,
-	reportStep: reportStep,
 	reportSource: reportSource,
 	reportFormat: reportFormat,
 	parseReport: parseReport,
