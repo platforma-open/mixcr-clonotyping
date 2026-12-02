@@ -36,9 +36,13 @@ self.body(func(inputs) {
 	assembleClonesBy := inputs.params.assembleClonesBy
 	assembleContigsBy := inputs.params.assembleContigsBy
 
+	// workflow-tengo 7 refuses an exec without CPU and RAM requests. Both preset commands keep the
+	// 1 core and 512 MiB they ran with on the light queue under workflow-tengo 6; block run
+	// telemetry on app.hz, 30 days to 2026-12-01, shows peaks of 0.2 GiB.
 	mixcrExportPresetCmdBuilder := mixcrCmd.base(mixcrSw).
 		name("mixcr exportPreset").
 		inLightQueue().
+		cpu(1).
 		mem("512MiB").
 		arg("exportPreset")
 
@@ -85,6 +89,7 @@ self.body(func(inputs) {
 	mixcrForBackCmd := mixcrCmd.base(mixcrSw).
 		name("mixcr presetSpecificationsForBack").
 		inLightQueue().
+		cpu(1).
 		mem("512MiB").
 		arg("presetSpecificationsForBack").
 		addFile("preset.yaml", mixcrExportPresetCmd.getFile("preset.json")).

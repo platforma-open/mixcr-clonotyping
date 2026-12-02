@@ -132,8 +132,14 @@ self.body(func(inputs) {
     clnsFiles := clnsData.inputs()
     
     // Build the exportReportsTable command
+    // workflow-tengo 7 refuses an exec without CPU and RAM requests. These are the heavy-queue
+    // defaults it ran on under workflow-tengo 6 (16 cores, 32 GiB). Block run telemetry on app.hz,
+    // 30 days to 2026-12-01: peaks up to 20.7 GiB and 8 cores.
     exportReportCmd := mixcrCmd.base(mixcrSw).
         name("mixcr exportReportsTable").
+        inHeavyQueue().
+        cpu(16).
+        mem("32GiB").
         arg("exportReportsTable")
     
     // Add all clns files as input
