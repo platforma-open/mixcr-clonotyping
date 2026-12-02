@@ -1,6 +1,8 @@
 // Runs the steps of a plan from the first one sized from a report, once :run-steps has started
-// the steps before it and that report is ready. Its outputs are the outputs of :run-steps,
-// except `log`, which holds only the streams of the steps run here.
+// the steps before it and that report is ready. The report is align's, or on "cell" that of
+// `mitool refine-tags`; the template keeps its name, as renaming it would change its identity.
+// Its outputs are the outputs of :run-steps, except `log`, which holds only the streams of the
+// steps run here.
 //
 // Ephemeral: :run-steps, pure and pinned, is the unit the sample is recovered by; a pure render
 // here would key the same inputs a second time and recover nothing by it.
