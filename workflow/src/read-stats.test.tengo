@@ -11,20 +11,12 @@ _CEILING_GIB := 16 * 1024
 
 _GIB := 1024 * 1024 * 1024
 
-// The scratch request, in whole GiB, for the metrics :read-stats-metric would write. The
-// formula is evaluated as the platform evaluates it, against a resolver that answers the custom
-// metrics from `metrics` instead of running the template.
+// The scratch request, in whole GiB, for the metrics :read-stats-metric would write.
 _scratchGiB := func(metrics) {
 	formula := rs.scratchFormula({ "input_R1.fastq.gz": "r1" }, { id: 1 })
 	// all four metrics come from one run of the template
 	test.isEqual(1, len(f.sourcesOf(formula)))
-	resolved := f.resolveAst(formula, {}, [])
-	resolver := {
-		size: func(files) { return 0 },
-		lineCount: func(files) { return 0 },
-		custom: func(node) { return metrics[node.name] }
-	}
-	bytes := f.evaluateScratch(resolved, resolver)
+	bytes := f.evaluateWith(formula, metrics)
 	test.isEqual(0, bytes % _GIB, "the request is a whole number of GiB")
 	return bytes / _GIB
 }
