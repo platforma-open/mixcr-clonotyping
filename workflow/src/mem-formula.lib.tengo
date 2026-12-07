@@ -9,7 +9,9 @@ f := exec.formula
 
 // exportRam builds the exec.formula node for an `exportClones` step.
 //
-//     ram = clamp(interceptGiB + perByte x size("clns"), floorGiB, 256 GiB)
+//     ram = max(interceptGiB + perByte x size("clns"), floorGiB)
+//
+// The request has no upper bound: a .clns of any size gets the grant its fit calls for.
 //
 // exportClones reads the whole CloneSet into heap and applies --chains after that read, so
 // the request tracks the .clns and not the exported field set.
@@ -34,7 +36,6 @@ f := exec.formula
 // perProcessMemGB is the "Advanced Settings" override. It RAISES the floor and does not
 // replace the rule: a value below floorGiB has no effect, and the data term still applies
 // above one above it. aggregate-by-clonotype-key treats the same override the same way.
-exportRamCapGiB := 256
 exportRamInterceptGiB := 8
 
 exportRam := func(perProcessMemGB, floorGiB, perByte) {
@@ -42,12 +43,9 @@ exportRam := func(perProcessMemGB, floorGiB, perByte) {
 	if !is_undefined(perProcessMemGB) {
 		floor = int(math.max(perProcessMemGB, floorGiB))
 	}
-	// An override above the cap raises the cap. between() asserts lo <= hi, so leaving the
-	// cap at 256 GiB would panic on any override above it rather than clamp.
-	cap := int(math.max(floor, exportRamCapGiB))
 	return f.gib(exportRamInterceptGiB).
 		plus(f.size("clns").times(perByte)).
-		between(f.gib(floor), f.gib(cap)).
+		atLeast(f.gib(floor)).
 		staticFallback(f.gib(floor))
 }
 
