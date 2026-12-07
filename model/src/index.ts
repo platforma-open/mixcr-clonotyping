@@ -57,6 +57,17 @@ export const dataModel = new DataModelBuilder({ kind })
   // The old label joined the input dataset label with the chains; both are already in data
   // (`title` holds the input label), so the subtitle is recomputed and the copy is dropped.
   .migrate<BlockData>("v2", ({ defaultBlockLabel: _, ...rest }) => rest)
+  // Data of old versions can leave these fields unset. Each is set to what the block ran with
+  // while it was unset; a value the data holds is kept. The workflow ran an unset `chains` as all
+  // three receptor groups and an unset clustering mode as "default"; the args and the subtitle
+  // read an unset label as "". The values are written out rather than taken from the defaults,
+  // which may change: what an old block ran with does not.
+  .migrate<BlockData>("v3", (data) => ({
+    ...data,
+    chains: data.chains ?? ["IG", "TCRAB", "TCRGD"],
+    cloneClusteringMode: data.cloneClusteringMode ?? "default",
+    customBlockLabel: data.customBlockLabel ?? "",
+  }))
   // The defaults only: the block declares `applyParams`, so a block created from params is
   // `applyParams(defaults, params)` and `init` never sees them.
   .init(() => ({
@@ -142,48 +153,7 @@ export const platforma = BlockModelV3.create({ dataModel, kind })
     ...(data.listStepsParams ? { listSteps: true, ...data.listStepsParams } : {}),
   }))
 
-  .args((data) => {
-    if (!data.input) throw new Error("Input dataset is required");
-    if (!data.preset) throw new Error("Preset is required");
-    if (!data.chains || data.chains.length === 0) throw new Error("Chains selection is required");
-    if (data.scHeavyOnly && !(data.chains.length === 1 && data.chains[0] === "IG"))
-      throw new Error("Heavy-chain only (VHH) mode requires selecting only the IG receptor");
-    if (data.runMode === "dry" && data.limitInput == null)
-      throw new Error("Read limit is required for Preview mode");
-    if (!BlockArgsValid.safeParse(data).success) return undefined;
-    // A preset file carries its own settings; built-in preset flags must not override it.
-    const builtIn = data.preset.type === "name";
-    return {
-      customBlockLabel: data.customBlockLabel ?? "",
-      input: data.input,
-      preset: data.preset,
-      chains: data.chains,
-      scHeavyOnly: data.scHeavyOnly,
-      inputLibrary: data.inputLibrary,
-      libraryFile: data.libraryFile,
-      isLibraryFileGzipped: data.isLibraryFileGzipped,
-      species: builtIn ? data.species : undefined,
-      customSpecies: data.customSpecies,
-      materialType: builtIn ? data.materialType : undefined,
-      leftAlignmentMode: builtIn ? data.leftAlignmentMode : undefined,
-      rightAlignmentMode: builtIn ? data.rightAlignmentMode : undefined,
-      tagPattern: builtIn ? data.tagPattern : undefined,
-      assembleClonesBy: builtIn ? data.assembleClonesBy : undefined,
-      assembleContigsBy: builtIn ? data.assembleContigsBy : undefined,
-      imputeGermline:
-        builtIn && data.assembleClonesBy !== undefined ? data.imputeGermline : undefined,
-      limitInput: data.runMode === "dry" ? data.limitInput : undefined,
-      perProcessMemGB: data.perProcessMemGB,
-      perProcessCPUs: data.perProcessCPUs,
-      stepResources: dropEmptyOverrides(data.stepResources),
-      cloneClusteringMode: data.cloneClusteringMode,
-      presetCommonName: data.presetCommonName,
-      isGenericPreset: data.isGenericPreset,
-      exportMinQuality: data.exportMinQuality,
-      stopCodonTypes: data.stopCodonTypes,
-      stopCodonReplacements: data.stopCodonReplacements,
-    };
-  })
+  .args(blockArgs)
 
   .retentiveOutput("presets", (ctx) =>
     ctx.prerun
@@ -411,11 +381,7 @@ export const platforma = BlockModelV3.create({ dataModel, kind })
 
   .title(() => "MiXCR Clonotyping")
 
-  .subtitle(
-    (ctx) =>
-      ctx.data.customBlockLabel ||
-      [ctx.data.title, labelFromParams(ctx.data)].filter(Boolean).join(" - "),
-  )
+  .subtitle((ctx) => blockSubtitle(ctx.data))
 
   .done();
 
@@ -429,6 +395,55 @@ export * from "./qc";
 export * from "./reports";
 export * from "./step-resources";
 export { BlockArgs };
+
+/** The args the block runs with; throws while the data cannot run. */
+export function blockArgs(data: BlockData) {
+  if (!data.input) throw new Error("Input dataset is required");
+  if (!data.preset) throw new Error("Preset is required");
+  if (!data.chains || data.chains.length === 0) throw new Error("Chains selection is required");
+  if (data.scHeavyOnly && !(data.chains.length === 1 && data.chains[0] === "IG"))
+    throw new Error("Heavy-chain only (VHH) mode requires selecting only the IG receptor");
+  if (data.runMode === "dry" && data.limitInput == null)
+    throw new Error("Read limit is required for Preview mode");
+  if (!BlockArgsValid.safeParse(data).success) return undefined;
+  // A preset file carries its own settings; built-in preset flags must not override it.
+  const builtIn = data.preset.type === "name";
+  return {
+    customBlockLabel: data.customBlockLabel ?? "",
+    input: data.input,
+    preset: data.preset,
+    chains: data.chains,
+    scHeavyOnly: data.scHeavyOnly,
+    inputLibrary: data.inputLibrary,
+    libraryFile: data.libraryFile,
+    isLibraryFileGzipped: data.isLibraryFileGzipped,
+    species: builtIn ? data.species : undefined,
+    customSpecies: data.customSpecies,
+    materialType: builtIn ? data.materialType : undefined,
+    leftAlignmentMode: builtIn ? data.leftAlignmentMode : undefined,
+    rightAlignmentMode: builtIn ? data.rightAlignmentMode : undefined,
+    tagPattern: builtIn ? data.tagPattern : undefined,
+    assembleClonesBy: builtIn ? data.assembleClonesBy : undefined,
+    assembleContigsBy: builtIn ? data.assembleContigsBy : undefined,
+    imputeGermline:
+      builtIn && data.assembleClonesBy !== undefined ? data.imputeGermline : undefined,
+    limitInput: data.runMode === "dry" ? data.limitInput : undefined,
+    perProcessMemGB: data.perProcessMemGB,
+    perProcessCPUs: data.perProcessCPUs,
+    stepResources: dropEmptyOverrides(data.stepResources),
+    cloneClusteringMode: data.cloneClusteringMode,
+    presetCommonName: data.presetCommonName,
+    isGenericPreset: data.isGenericPreset,
+    exportMinQuality: data.exportMinQuality,
+    stopCodonTypes: data.stopCodonTypes,
+    stopCodonReplacements: data.stopCodonReplacements,
+  };
+}
+
+/** The label shown under the block title. */
+export function blockSubtitle(data: BlockData): string {
+  return data.customBlockLabel || [data.title, labelFromParams(data)].filter(Boolean).join(" - ");
+}
 
 // ---------------------------------------------------------------------------
 // Internals
