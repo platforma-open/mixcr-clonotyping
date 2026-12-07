@@ -8,21 +8,19 @@ import {
   createPlDataTableStateV2,
   createPlDataTableV3,
   isDataColumn,
-  isImportFileHandleIndex,
   isPColumnSpec,
   parseResourceMap,
   RT_RESOURCE_MAP,
   type ColumnData,
   type ImportFileHandle,
-  type ImportFileHandleIndex,
   type InferOutputsType,
   type PColumnKey,
   type PColumnResourceMapData,
 } from "@platforma-sdk/model";
-import type { BlockParams as KindBlockParams } from "@platforma-open/milaboratories.mixcr-clonotyping-2.kind";
 import { kind } from "@platforma-open/milaboratories.mixcr-clonotyping-2.kind";
 import type { BlockArgs } from "./args";
 import { BlockArgsValid } from "./args";
+import { applyParams, paramDefaults, templateParams } from "./params";
 import { ProgressPrefix } from "./progress";
 import type { PresetSupport, StepDefaults } from "./step-resources";
 import { dropEmptyOverrides } from "./step-resources";
@@ -49,7 +47,7 @@ type LegacyUiState = {
   tableState: PlDataTableStateV2;
 };
 
-const dataModel = new DataModelBuilder({ kind })
+export const dataModel = new DataModelBuilder({ kind })
   .from<BlockDataV1>("v1")
   .upgradeLegacy<LegacyArgs, LegacyUiState>(({ args, uiState }) => ({
     ...args,
@@ -59,15 +57,11 @@ const dataModel = new DataModelBuilder({ kind })
   // The old label joined the input dataset label with the chains; both are already in data
   // (`title` holds the input label), so the subtitle is recomputed and the copy is dropped.
   .migrate<BlockData>("v2", ({ defaultBlockLabel: _, ...rest }) => rest)
-  // `params` is absent when a block is created by hand rather than from a
-  // template, so every field the contract carries keeps its own default.
-  .init(({ params }) => ({
-    ...params,
-    customBlockLabel: params?.customBlockLabel ?? "",
-    chains: params?.chains ?? ["IG", "TCRAB", "TCRGD"],
-    cloneClusteringMode: params?.cloneClusteringMode ?? "default",
+  // The defaults only: the block declares `applyParams`, so a block created from params is
+  // `applyParams(defaults, params)` and `init` never sees them.
+  .init(() => ({
+    ...paramDefaults(),
     tableState: createPlDataTableStateV2(),
-    runMode: params?.runMode ?? "full",
   }));
 
 /**
@@ -132,45 +126,9 @@ function parseSampleLogs<T>(
 
 export const platforma = BlockModelV3.create({ dataModel, kind })
 
-  // Inverse of `init` — the same fields, projected back out for template export.
-  // `tableState` is view state and never crosses the boundary. File-valued
-  // fields are dropped unless they are `index://` handles: an `upload://` handle
-  // names an import local to this machine and would resolve nowhere else.
-  .templateParams((data) => ({
-    input: data.input,
-    inputLibrary: data.inputLibrary,
-    libraryFile: portableHandle(data.libraryFile),
-    isLibraryFileGzipped: data.isLibraryFileGzipped,
+  .templateParams(templateParams)
 
-    preset: portablePreset(data.preset),
-    presetCommonName: data.presetCommonName,
-    isGenericPreset: data.isGenericPreset,
-    species: data.species,
-    customSpecies: data.customSpecies,
-    materialType: data.materialType,
-    leftAlignmentMode: data.leftAlignmentMode,
-    rightAlignmentMode: data.rightAlignmentMode,
-    tagPattern: data.tagPattern,
-    assembleClonesBy: data.assembleClonesBy,
-    assembleContigsBy: data.assembleContigsBy,
-    imputeGermline: data.imputeGermline,
-    chains: data.chains,
-    scHeavyOnly: data.scHeavyOnly,
-    cloneClusteringMode: data.cloneClusteringMode,
-    exportMinQuality: data.exportMinQuality,
-    stopCodonTypes: data.stopCodonTypes,
-    stopCodonReplacements: data.stopCodonReplacements,
-
-    runMode: data.runMode,
-    limitInput: data.limitInput,
-    perProcessMemGB: data.perProcessMemGB,
-    perProcessCPUs: data.perProcessCPUs,
-    // `stepResources` stays out: a per-step override is tuned to one cluster, and a template may
-    // open on another.
-
-    customBlockLabel: data.customBlockLabel,
-    title: data.title,
-  }))
+  .applyParams(applyParams)
 
   .prerunArgs((data) => ({
     preset: data.preset,
@@ -479,18 +437,6 @@ export { BlockArgs };
 /** `parseResourceMap` needs the accessor arm of the column-data union. */
 function asAccessor(data: ColumnData): TreeNodeAccessor | undefined {
   return data instanceof TreeNodeAccessor ? data : undefined;
-}
-
-/** Keeps a file handle only if it survives leaving this machine. */
-function portableHandle(handle: ImportFileHandle | undefined): ImportFileHandleIndex | undefined {
-  return handle !== undefined && isImportFileHandleIndex(handle) ? handle : undefined;
-}
-
-function portablePreset(preset: BlockData["preset"]): KindBlockParams["preset"] {
-  if (preset === undefined) return undefined;
-  if (preset.type === "name") return preset;
-  const file = portableHandle(preset.file);
-  return file === undefined ? undefined : { type: "file", file };
 }
 
 /** Settings part of the subtitle: the chosen receptors and chains. */
