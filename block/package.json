@@ -11,8 +11,8 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "types": "./dist/index.d.ts",
       "sources": "./src/index.ts",
+      "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
@@ -49,7 +49,7 @@
       "support": "mailto:support@milaboratories.com",
       "description": "Extract TCR / BCR clonotypes from next-generation sequencing data",
       "longDescription": "file:../docs/description.md",
-      "changelog": "file:./CHANGELOG.md",
+      "changelog": "file:CHANGELOG.md",
       "tags": [
         "upstream",
         "airr",

@@ -113,14 +113,14 @@ run := func(plan, from, ctx) {
 			cmd.saveFileContent(reportName)
 		}
 
-		fixedRam := undefined
+		byReport := undefined
 		if !is_undefined(ctx.alignReport) && resources.sizedByReport(c.key, ctx.stepClass, ctx.features, ctx.res) {
-			fixedRam = resources.ramFromReport(resources.reportRow(c.key, ctx.stepClass, ctx.features, ctx.res), ctx.alignReport)
-			if is_undefined(fixedRam) {
+			byReport = resources.fromReport(resources.reportRow(c.key, ctx.stepClass, ctx.features, ctx.res), ctx.alignReport)
+			if is_undefined(byReport) {
 				ll.print("the align report has no clone estimate; %v is sized from its input", c.key)
 			}
 		}
-		resources.apply(cmd, resources.lookup(c.key, ctx.stepClass), ctx.res, fixedRam)
+		resources.apply(cmd, resources.lookup(c.key, ctx.stepClass), ctx.res, byReport)
 		cachePeriod := c.writesFinalOutput ? CACHE_PERIOD : INTERMEDIATE_CACHE_PERIOD
 		r := cmd.cache(cachePeriod).run()
 		ctx.logs[c.logKey] = r.getStdoutStream()
