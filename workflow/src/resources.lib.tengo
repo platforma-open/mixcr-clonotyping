@@ -19,6 +19,8 @@
 // (step, class) row, then its (step, "any") row, then DEFAULT.
 
 exec := import("@platforma-sdk/workflow-tengo:exec")
+feats := import("@platforma-sdk/workflow-tengo:feats")
+limits := import("@platforma-sdk/workflow-tengo:exec.limits")
 ll := import("@platforma-sdk/workflow-tengo:ll")
 math := import("math")
 
@@ -44,9 +46,9 @@ _FALLBACK_GIB := 64
 //   scratch       the step gets the scratch request from the reads   	default true
 //   override      the "Advanced Settings" overrides apply          	default true
 //
-// While backend OOM retries are off, these rows are best-effort sizing: purposely oversized to
-// avoid OOMs, fitted to the largest input shape tested. A new input shape will need new rows.
-// Once backend retries are on, the values should come down.
+// While backend OOM retries are off, these rows are best-effort sizing: safely sized to avoid
+// OOMs, fitted to the largest input shape tested. A new input shape will need new rows. Where
+// the backend retries an OOM, apply starts lower (see retriesAvailable).
 _ROWS := [
 	// `analyze --dry-run-json` resolves the preset and writes the step list; it reads no data.
 	{ step: "plan", class: "any", cpuIntercept: 1, memFloor: 4, memIntercept: 0, memSlope: 0, queue: "light", scratch: false, override: false },
@@ -272,19 +274,75 @@ ramFromReport := func(row, report) {
 	return string(gib > row.memFloor ? gib : row.memFloor) + "GiB"
 }
 
-// apply sets the CPU, memory, scratch and queue of `cmd` from `row`. `res` carries the
-// overrides and the scratch request: { perProcessMemGB, perProcessCPUs, stepResources,
-// scratchFreeSpace }; `effective` says how the overrides combine. A `fixedRam` given and not
-// undefined replaces the row's memory.
-apply := func(cmd, row, res, ...fixedRam) {
-	row = effective(row, res).row
-	onCPU := { cpu: cpu(row), ram: len(fixedRam) > 0 && !is_undefined(fixedRam[0]) ? fixedRam[0] : ram(row) }
+// The rows come from profiled data, with a margin so that a run without retries does not fail.
+// Where the backend retries an OOM, apply lowers the first request to reduce cost: the floor and
+// intercept to half, the slopes to 80%. Each retry doubles the request. A memory the user set
+// stays as set, with no retries.
+
+// retriesAvailable returns true when the backend retries an OOM on `queue`: it reports OOM as a
+// failure reason, and the queue runs RunCommand v3.
+retriesAvailable := func(queue) {
+	return feats.oomFailReason == true && !is_undefined(limits.getRunCommandV3Type(queue))
+}
+
+// _forRetry returns `row` with its floor and intercept at half, rounded up, and its slopes at 80%.
+_forRetry := func(row) {
+	r := copy(row)
+	for k in ["memFloor", "memIntercept"] {
+		if !is_undefined(r[k]) {
+			r[k] = int(math.ceil(float(r[k]) / 2.0))
+		}
+	}
+	for k in ["memSlope", "memPerMClones", "memPerMReads"] {
+		if !is_undefined(r[k]) && r[k] != 0 {
+			r[k] = float(r[k]) * 0.8
+		}
+	}
+	return r
+}
+
+// fromReport returns the report sizing of a cloneRow for apply, or undefined when the align report
+// carries no clone estimate.
+fromReport := func(row, report) {
+	if is_undefined(ramFromReport(row, report)) {
+		return undefined
+	}
+	return { row: row, report: report }
+}
+
+// applyWith is apply with the retry check as an argument, for tests.
+applyWith := func(cmd, row, res, byReport, canRetry) {
+	eff := effective(row, res)
+	row = eff.row
+	queue := is_undefined(row.queue) ? "heavy" : row.queue
+
+	retry := canRetry(queue)
+	for k in _MEMORY_FIELDS {
+		if eff.source[k] != "default" {
+			retry = false
+		}
+	}
+	sized := is_undefined(byReport) ? row : byReport.row
+	if retry {
+		sized = _forRetry(sized)
+	}
+	onCPU := { cpu: cpu(row), ram: is_undefined(byReport) ? ram(sized) : ramFromReport(sized, byReport.report) }
 	if row.scratch != false && !is_undefined(res.scratchFreeSpace) {
 		onCPU.scratchFreeSpace = res.scratchFreeSpace
 	}
-	queue := is_undefined(row.queue) ? "heavy" : row.queue
 	cmd.resources({ queue: queue, onCPU: onCPU })
+	if retry {
+		cmd.oomRetry()
+	}
 	return cmd
+}
+
+// apply sets the CPU, memory, scratch and queue of `cmd` from `row`. `res` carries the
+// overrides and the scratch request: { perProcessMemGB, perProcessCPUs, stepResources,
+// scratchFreeSpace }; `effective` says how the overrides combine. A `byReport` given and not
+// undefined, from fromReport, sizes the memory from the align report.
+apply := func(cmd, row, res, ...byReport) {
+	return applyWith(cmd, row, res, len(byReport) > 0 ? byReport[0] : undefined, retriesAvailable)
 }
 
 export {
@@ -298,5 +356,7 @@ export {
 	sizedByReport: sizedByReport,
 	reportRow: reportRow,
 	ramFromReport: ramFromReport,
+	fromReport: fromReport,
+	applyWith: applyWith,
 	apply: apply
 }
