@@ -134,6 +134,11 @@ self.body(func(inputs) {
     // Build the exportReportsTable command
     exportReportCmd := mixcrCmd.base(mixcrSw).
         name("mixcr exportReportsTable").
+        // reads the reports in each .clns footer, not the clonotypes: RAM grows with the
+        // sample count (:mem-formula reportsTableRam), an out of memory retries with more
+        inMediumQueue().
+        resources({ onCPU: { cpu: 1, ram: memf.reportsTableRam(len(clnsFiles)) } }).
+        oomRetry().
         arg("exportReportsTable")
     
     // Add all clns files as input
