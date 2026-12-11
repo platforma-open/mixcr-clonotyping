@@ -72,3 +72,15 @@ TestExportRam := func() {
 	test.isEqual(_gib(16), f.fallbackOf(mf.exportRam(undefined, 16, 32)))
 	test.isEqual(_gib(24), f.fallbackOf(mf.exportRam(undefined, 24, 32)))
 }
+
+TestReportsTableRam := func() {
+	// ram = clamp(6 GiB + 32 MiB x nSamples, 6 GiB, 64 GiB); no file metric, so the files
+	// given to _evalClns do not matter
+	_mib := func(n) { return n * 1048576 }
+	test.isEqual(_gib(6) + _mib(32), _evalClns(mf.reportsTableRam(1), 0))
+	test.isEqual(_gib(6) + _mib(32 * 96), _evalClns(mf.reportsTableRam(96), _gib(4)))
+	// 1000 samples: 6 + 31.25 GiB
+	test.isEqual(_gib(6) + _mib(32000), _evalClns(mf.reportsTableRam(1000), 0))
+	// the ceiling binds
+	test.isEqual(_gib(64), _evalClns(mf.reportsTableRam(5000), 0))
+}

@@ -195,8 +195,8 @@ catalogs:
       specifier: 1.94.0
       version: 1.94.0
     '@platforma-sdk/tengo-builder':
-      specifier: 4.1.30
-      version: 4.1.30
+      specifier: 4.1.36
+      version: 4.1.36
     '@platforma-sdk/test':
       specifier: 1.94.0
       version: 1.94.0
@@ -204,8 +204,8 @@ catalogs:
       specifier: 1.94.0
       version: 1.94.0
     '@platforma-sdk/workflow-tengo':
-      specifier: 7.0.0
-      version: 7.0.0
+      specifier: 7.4.0
+      version: 7.4.0
     '@types/wicg-file-system-access':
       specifier: ^2023.10.7
       version: 2023.10.7
@@ -488,11 +488,11 @@ importers:
         version: 4.7.0-415-develop
       '@platforma-sdk/workflow-tengo':
         specifier: 'catalog:'
-        version: 7.0.0
+        version: 7.4.0
     devDependencies:
       '@platforma-sdk/tengo-builder':
         specifier: 'catalog:'
-        version: 4.1.30
+        version: 4.1.36
       '@platforma-sdk/test':
         specifier: 'catalog:'
         version: 1.94.0(@bytecodealliance/preview2-shim@0.30.0)(@types/node@24.19.2)(supports-color@8.1.1)(vite@8.3.7(@types/node@24.19.2)(yaml@2.9.1))
@@ -1350,6 +1350,10 @@ packages:
     resolution: {integrity: sha512-Bop2fF1fZKpPPj7pb3Z0gUO5n1XOHovEtPSQXtJBF8TKG6/jJ5UndlGvW0WLn+Q5d4pvYXlOELwjB63Mp9sYNA==}
     engines: {node: '>=24'}
 
+  '@milaboratories/pl-client@3.28.5':
+    resolution: {integrity: sha512-17YTWwEWPkJdDpk2VWHIQA0CYAN6vSrp+lk8OSfMQEUj5gEFfVIz3b3fafnEJaWNh8Ns6NcTsyiRVHfnCqdwoQ==}
+    engines: {node: '>=24'}
+
   '@milaboratories/pl-crash-recorder@0.3.14':
     resolution: {integrity: sha512-R7e4BoBfOSXUCal0baDomGXN4Y6Lx6ecONqKQ/K8ZmZXRZ/ZC/CtIUZYgRNHWZdMu7FvEjeCzlb2KDC0LJlfcg==}
 
@@ -1373,8 +1377,14 @@ packages:
   '@milaboratories/pl-model-backend@1.4.55':
     resolution: {integrity: sha512-GjW2GJKS9lQfV1Zz6UPWMh3fVAD2M1l4D9DzftijEnGRQ2pyRRIXUt/QKNhdHctZsM7Znf+Rr/5IHMiqRp8Fhw==}
 
+  '@milaboratories/pl-model-backend@1.4.61':
+    resolution: {integrity: sha512-vHdPnZLtiRwI9n2+lq+BAoUnQUfVIVPjuAtjRYG2xZw/ig+4iZ1NxUy+LwsxYsNYH34dcbesaZhSSgs/6ejR6A==}
+
   '@milaboratories/pl-model-common@1.58.0':
     resolution: {integrity: sha512-jlFA76aEIDk+Pjm5U2Nm6wYMxvR21Rw9hnPsTEJ36B9rT8PW4StvVljSyof6ZPYgfOZaRGAOnE5ke+zXQWoXkg==}
+
+  '@milaboratories/pl-model-common@1.61.0':
+    resolution: {integrity: sha512-/kAQVjJbsizdd05kMtGaGmz1gHIzYF2vhULkAMECjendA0abNcJehAnJizQH5VR5lRaai+yfW2yYC9fi793vPg==}
 
   '@milaboratories/pl-model-middle-layer@1.41.2':
     resolution: {integrity: sha512-kr7ItakwOJlNpCDPjkjM0En7056m5dtSHSf5dNYy/UZN346VvFZ5wBXFlIeefiiMCPdrqSuFWrt0ZIP0Ao18aQ==}
@@ -1957,8 +1967,8 @@ packages:
   '@platforma-sdk/package-builder-lib@1.7.1':
     resolution: {integrity: sha512-+Be9dKJbAHwNzylibJAMU7diVODihXB+YrPaY7o09Jhc3Pko+sX1fcDT1DWmRbHvb4WcDxgRtR5otTNarYplgQ==}
 
-  '@platforma-sdk/tengo-builder@4.1.30':
-    resolution: {integrity: sha512-3L0uzfcZ1bRdbh3S04h3PO7s22Jsj4iUPxwo18CAEOnOEPIyLdSL33fQhC2A0kbTtOOSOR7WGJEp02R2cde+Mw==}
+  '@platforma-sdk/tengo-builder@4.1.36':
+    resolution: {integrity: sha512-zVmDDZalgzpcFL21gJReRL8k6SzvX1sYdsNB+5nh7KxZf7c7HtRTxNQvQMFUQoXGWBbshpviL5J82ddGGPI+vg==}
     engines: {node: '>=24'}
     hasBin: true
 
@@ -1970,6 +1980,9 @@ packages:
 
   '@platforma-sdk/workflow-tengo@7.0.0':
     resolution: {integrity: sha512-hIGm6/VikBdEug5uwfCiq2u5eWDRSJTMswGLbNFX+8iWAiYJZJxIbt2mw4mp1MzgnYt5/Uu0ZfwdkoU2h3bS5w==}
+
+  '@platforma-sdk/workflow-tengo@7.4.0':
+    resolution: {integrity: sha512-SKIgm4hqInqicb8PDgxdDp2t5aj4IC14J8ddolHQGXWeh7ALkD8VYonnBdmQTBI6ySJ4nTkihY9RiVP9m3eMDw==}
 
   '@protobuf-ts/grpc-transport@2.11.1':
     resolution: {integrity: sha512-l6wrcFffY+tuNnuyrNCkRM8hDIsAZVLA8Mn7PKdVyYxITosYh60qW663p9kL6TWXYuDCL3oxH8ih3vLKTDyhtg==}
@@ -3308,6 +3321,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -6494,6 +6508,24 @@ snapshots:
       utility-types: 3.11.0
       yaml: 2.9.1
 
+  '@milaboratories/pl-client@3.28.5':
+    dependencies:
+      '@grpc/grpc-js': 1.14.7
+      '@milaboratories/pl-http': 1.2.7
+      '@milaboratories/pl-model-common': 1.61.0
+      '@milaboratories/ts-helpers': 1.9.1
+      '@protobuf-ts/grpc-transport': 2.11.1(@grpc/grpc-js@1.14.7)
+      '@protobuf-ts/runtime': 2.11.1
+      '@protobuf-ts/runtime-rpc': 2.11.1
+      canonicalize: 2.1.0
+      denque: 2.1.0
+      long: 5.3.2
+      lru-cache: 11.5.3
+      openapi-fetch: 0.15.0
+      undici: 7.30.2
+      utility-types: 3.11.0
+      yaml: 2.9.1
+
   '@milaboratories/pl-crash-recorder@0.3.14':
     dependencies:
       '@milaboratories/pl-model-common': 1.58.0
@@ -6585,7 +6617,21 @@ snapshots:
       canonicalize: 2.1.0
       zod: 3.25.76
 
+  '@milaboratories/pl-model-backend@1.4.61':
+    dependencies:
+      '@milaboratories/pl-client': 3.28.5
+      canonicalize: 2.1.0
+      zod: 3.25.76
+
   '@milaboratories/pl-model-common@1.58.0':
+    dependencies:
+      '@milaboratories/helpers': 1.14.7
+      '@milaboratories/pl-error-like': 1.12.11
+      canonicalize: 2.1.0
+      es-toolkit: 1.42.0
+      zod: 3.25.76
+
+  '@milaboratories/pl-model-common@1.61.0':
     dependencies:
       '@milaboratories/helpers': 1.14.7
       '@milaboratories/pl-error-like': 1.12.11
@@ -7299,9 +7345,9 @@ snapshots:
       - react-native-b4a
       - supports-color
 
-  '@platforma-sdk/tengo-builder@4.1.30':
+  '@platforma-sdk/tengo-builder@4.1.36':
     dependencies:
-      '@milaboratories/pl-model-backend': 1.4.55
+      '@milaboratories/pl-model-backend': 1.4.61
       '@milaboratories/resolve-helper': 1.1.3
       '@milaboratories/tengo-tester': 1.6.4
       '@milaboratories/ts-helpers': 1.9.1
@@ -7376,6 +7422,14 @@ snapshots:
       - universal-cookie
 
   '@platforma-sdk/workflow-tengo@7.0.0':
+    dependencies:
+      '@milaboratories/pframes-rs-wasip2': 1.3.1
+      '@milaboratories/software-pframes-conv': 2.2.9
+      '@platforma-open/milaboratories.software-ptabler': 2.3.2
+      '@platforma-open/milaboratories.software-ptexter': 1.2.8
+      '@platforma-open/milaboratories.software-small-binaries': 2.1.1
+
+  '@platforma-sdk/workflow-tengo@7.4.0':
     dependencies:
       '@milaboratories/pframes-rs-wasip2': 1.3.1
       '@milaboratories/software-pframes-conv': 2.2.9

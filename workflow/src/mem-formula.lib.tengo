@@ -1,5 +1,5 @@
-// The memory grant of the `exportClones` steps of :mixcr-export. The MiXCR steps of a run take
-// theirs from :resources.
+// The memory grants of the `exportClones` steps of :mixcr-export and of `exportReportsTable`.
+// The MiXCR steps of a run take theirs from :resources.
 
 exec := import("@platforma-sdk/workflow-tengo:exec")
 
@@ -51,6 +51,29 @@ exportRam := func(perProcessMemGB, floorGiB, perByte) {
 		staticFallback(f.gib(floor))
 }
 
+// reportsTableRam builds the exec.formula node for `exportReportsTable` over nSamples .clns.
+//
+//     ram = clamp(6 GiB + 32 MiB x nSamples, 6 GiB, 64 GiB)
+//
+// exportReportsTable reads only the footer of each .clns (IOUtil.extractFooter: the reports
+// of the steps that made it), never its clonotypes, and keeps every sample's reports in heap
+// until it writes the table. So the request tracks the sample count, not the .clns size.
+//
+// 6 GiB is a grant `memory-from-limits` turns into ~2.6 GiB of heap (grant - 3500 MiB below
+// 23 GiB) for the JVM and MiXCR itself. 32 MiB a sample is a ceiling on one sample's
+// deserialized reports, not a fit: nothing measured it yet. The exec retries an out of
+// memory with twice and four times the grant (oomRetry), which covers a footer above it.
+reportsTableRamFloorGiB := 6
+reportsTableRamPerSampleMiB := 32
+reportsTableRamCapGiB := 64
+
+reportsTableRam := func(nSamples) {
+	return f.gib(reportsTableRamFloorGiB).
+		plus(f.mib(reportsTableRamPerSampleMiB).times(nSamples)).
+		between(f.gib(reportsTableRamFloorGiB), f.gib(reportsTableRamCapGiB))
+}
+
 export {
-	exportRam: exportRam
+	exportRam: exportRam,
+	reportsTableRam: reportsTableRam
 }

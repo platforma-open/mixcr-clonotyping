@@ -9,10 +9,10 @@ packages:
 catalog:
   "@milaboratories/ts-builder": 1.8.0
   "@milaboratories/ts-configs": 1.4.1
-  "@platforma-sdk/workflow-tengo": 7.0.0
+  "@platforma-sdk/workflow-tengo": 7.4.0
   "@platforma-sdk/model": 1.94.0
   "@platforma-sdk/ui-vue": 1.94.0
-  "@platforma-sdk/tengo-builder": 4.1.30
+  "@platforma-sdk/tengo-builder": 4.1.36
   "@platforma-sdk/package-builder": 3.18.1
   "@platforma-sdk/block-tools": 2.22.2
   "@platforma-sdk/block-kind": 1.1.1
