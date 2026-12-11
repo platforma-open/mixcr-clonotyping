@@ -7,18 +7,18 @@ packages:
   - workflow
 
 catalog:
-  "@milaboratories/ts-builder": 1.9.0
+  "@milaboratories/ts-builder": 1.9.1
   "@milaboratories/ts-configs": 1.4.1
   "@platforma-sdk/workflow-tengo": 7.4.0
-  "@platforma-sdk/model": 1.98.0
-  "@platforma-sdk/ui-vue": 1.98.0
-  "@platforma-sdk/tengo-builder": 4.1.36
+  "@platforma-sdk/model": 1.98.6
+  "@platforma-sdk/ui-vue": 1.98.6
+  "@platforma-sdk/tengo-builder": 4.1.39
   "@platforma-sdk/package-builder": 3.18.2
-  "@platforma-sdk/block-tools": 2.24.3
+  "@platforma-sdk/block-tools": 2.24.6
   "@platforma-sdk/block-kind": 1.1.1
 
-  "@platforma-sdk/test": 1.98.0
-  "@milaboratories/helpers": 1.14.7
+  "@platforma-sdk/test": 1.98.6
+  "@milaboratories/helpers": 1.15.0
 
   "@platforma-open/milaboratories.software-mixcr": 4.7.0-415-develop
   "@platforma-open/milaboratories.software-binary-collection": 1.0.12
