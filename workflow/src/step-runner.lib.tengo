@@ -1,6 +1,6 @@
 // Runs the commands of a step plan, one exec per step, each with its CPU and memory from
-// :resources. :run-steps runs a plan up to the first step that has a clone row;
-// :run-steps-after-align runs the rest once the align report is ready.
+// :resources. :run-steps runs a plan up to the first step sized from a report;
+// :run-steps-after-align runs the rest once that report is ready.
 
 times := import("times")
 ll := import("@platforma-sdk/workflow-tengo:ll")
@@ -14,7 +14,9 @@ CACHE_PERIOD := 48 * times.hour
 // For the steps that write no final output (the clones or the qc result).
 INTERMEDIATE_CACHE_PERIOD := 36 * times.hour
 
-// The entry of a split run's log that holds the log of :run-steps-after-align.
+// The entry of a split run's log that holds the log of :run-steps-after-align: every step after
+// the report step (align, or `mitool refine-tags` on "cell"). The key keeps its name so the logs
+// of finished runs still read.
 AFTER_ALIGN_LOG_KEY := "after-align"
 
 // One stream per step, keyed by its run position and name (`007:align`). Carried as the
@@ -45,35 +47,48 @@ checkReports := func(plan, reports) {
 
 // splitLog returns the `log` output of a run handed off to :run-steps-after-align: the streams of
 // the steps run before the hand-off, and `afterAlignLog`, the log of the rest, nested under
-// AFTER_ALIGN_LOG_KEY. The earlier streams show while align runs and when the rest fails.
+// AFTER_ALIGN_LOG_KEY. The earlier streams show while the rest waits and when it fails.
 splitLog := func(logs, afterAlignLog) {
 	return _stepLogs(logs).add([AFTER_ALIGN_LOG_KEY], afterAlignLog).build()
 }
 
 // run runs plan.commands from index `from`. ctx is { sw, files, readNames, stepClass, features,
-// res, written, logs, alignReport }: `files` holds the block files by name, `written` and `logs`
-// gain the files each step writes (by name) and its stdout stream (by logKey), and `alignReport`
-// is the parsed align report, undefined until it is ready.
+// res, written, logs, report }: `files` holds the block files by name, `written` and `logs` gain
+// the files each step writes (by name) and its stdout stream (by logKey), and `report` is the
+// report that sizes the clone rows (resources.parseReport), undefined until it is ready.
 //
-// Without ctx.alignReport, run stops before the first step that has a clone row and returns
-// { stopAt, alignReport }: that step's index and the report's content resource. It returns {}
-// when it ran every step.
+// A step is sized from a report when it has a clone row and the plan runs the step that row
+// reads (resources.reportSource). Without ctx.report, run stops before the first such step and
+// returns { stopAt, report, reportStep }: that step's index, the report file's content resource
+// and the key of the step that wrote it. It returns {} when it ran every step.
 //
 // Whether the report is saved and where the run stops follow the clone row alone, never the
-// overrides in ctx.res: the overrides are meta inputs, and the align exec must not change with
-// them. Once the report is in hand, an override either keeps the step on its input sizing or,
-// a step memFloor alone, replaces the floor of its clone row (resources.sizedByReport).
+// overrides in ctx.res: the overrides are meta inputs, and the report's exec must not change
+// with them. Once the report is in hand, an override either keeps the step on its input sizing
+// or, a step memFloor alone, replaces the floor of its clone row (resources.sizedByReport).
 run := func(plan, from, ctx) {
-	hasCloneRow := func(c) {
-		return !is_undefined(resources.cloneRow(c.key, ctx.stepClass, ctx.features))
+	inPlan := {}
+	for c in plan.commands {
+		inPlan[c.key] = true
 	}
-	needsReport := false
+	// The key of the step whose report sizes c, or undefined.
+	reportOf := func(c) {
+		return resources.reportSource(c.key, ctx.stepClass, ctx.features, inPlan)
+	}
+	// One report per run: ctx.report sizes every step after the stop.
+	reportKey := undefined
 	for i, c in plan.commands {
-		if i >= from && hasCloneRow(c) {
-			needsReport = true
+		key := reportOf(c)
+		if i < from || is_undefined(key) {
+			continue
 		}
+		ll.assert(is_undefined(reportKey) || key == reportKey,
+			"the steps of one run are sized from two reports, %v and %v", reportKey, key)
+		reportKey = key
 	}
-	needsReport = needsReport && is_undefined(ctx.alignReport)
+	if !is_undefined(ctx.report) {
+		reportKey = undefined
+	}
 
 	// The scratch request of every step: a formula over the sample's read statistics, measured
 	// by a collector the platform runs once per sample (:read-stats). Built here, in the
@@ -91,8 +106,8 @@ run := func(plan, from, ctx) {
 		if i < from {
 			continue
 		}
-		if hasCloneRow(c) && !is_undefined(reportContent) {
-			return { stopAt: i, alignReport: reportContent }
+		if !is_undefined(reportOf(c)) && !is_undefined(reportContent) {
+			return { stopAt: i, report: reportContent, reportStep: reportKey }
 		}
 
 		// The name is the job's label on the backend (the k8s job name, the failure message).
@@ -120,16 +135,23 @@ run := func(plan, from, ctx) {
 		for name in c.save {
 			cmd.saveFile(name)
 		}
-		reportName := needsReport && c.key == "align" ? c.jsonReport : undefined
+		reportName := undefined
+		if !is_undefined(reportKey) && c.key == reportKey {
+			reportName = resources.reportFormat(reportKey) == "json" ? c.jsonReport : c.textReport
+		}
 		if !is_undefined(reportName) {
 			cmd.saveFileContent(reportName)
 		}
 
 		fixedRam := undefined
-		if !is_undefined(ctx.alignReport) && resources.sizedByReport(c.key, ctx.stepClass, ctx.features, ctx.res) {
-			fixedRam = resources.ramFromReport(resources.reportRow(c.key, ctx.stepClass, ctx.features, ctx.res), ctx.alignReport)
+		if !is_undefined(ctx.report) && !is_undefined(reportOf(c)) && resources.sizedByReport(c.key, ctx.stepClass, ctx.features, ctx.res) {
+			fixedRam = resources.reportRam(c.key, ctx.stepClass, ctx.features, ctx.res, ctx.report)
 			if is_undefined(fixedRam) {
-				ll.print("the align report has no clone estimate; %v is sized from its input", c.key)
+				row := resources.cloneRow(c.key, ctx.stepClass, ctx.features)
+				what := is_undefined(row.memPerMUmis) ? "clone estimate" : "UMI count"
+				ll.print("no %v in the %v report; %v is sized from its input", what, reportOf(c), c.key)
+			} else {
+				ll.print("%v sized from the %v report", c.key, reportOf(c))
 			}
 		}
 		resources.apply(cmd, resources.lookup(c.key, ctx.stepClass), res, fixedRam)

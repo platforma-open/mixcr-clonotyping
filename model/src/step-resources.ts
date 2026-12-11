@@ -13,10 +13,17 @@ export type StepRule = {
 /**
  * What `step-defaults.tpl.tengo` reports: the planned steps, or why there are none. `cloneFloor`
  * is set on a step sized from align's clone estimate: the least memory that sizing grants.
+ * `sizedBy` is "umis" on a step sized from the UMI count, which only raises `defaultRule`.
  */
 export type StepDefaults =
   | {
-      steps: { step: string; class: string; defaultRule: StepRule; cloneFloor?: number }[];
+      steps: {
+        step: string;
+        class: string;
+        defaultRule: StepRule;
+        cloneFloor?: number;
+        sizedBy?: "umis";
+      }[];
       error?: undefined;
     }
   | { error: string; steps?: undefined };

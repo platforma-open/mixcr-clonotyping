@@ -20,7 +20,9 @@
 
 exec := import("@platforma-sdk/workflow-tengo:exec")
 ll := import("@platforma-sdk/workflow-tengo:ll")
+json := import("json")
 math := import("math")
+text := import("text")
 
 f := exec.formula
 
@@ -66,7 +68,8 @@ _ROWS := [
 	{ step: "assembleCells", class: "any", cpuIntercept: 16, memFloor: 32, memIntercept: 4, memSlope: 15 },
 
 	// Sized from the .vdjca. On "none" and "longRead", a row of _CLONE_ROWS replaces the memory
-	// when the align report carries a clone estimate and no override sets the memory.
+	// when the align report carries a clone estimate and no override sets the memory; on "cell",
+	// a row of _CLONE_ROWS raises it from the UMI count of the `mitool refine-tags` report.
 	{ step: "assemble", class: "none", cpuIntercept: 16, memFloor: 64, memIntercept: 4, memSlope: 25 },
 	{ step: "assemble", class: "umi", cpuIntercept: 16, memFloor: 32, memIntercept: 0, memSlope: 10 },
 	{ step: "assemble", class: "cell", cpuIntercept: 16, memFloor: 32, memIntercept: 0, memSlope: 10 },
@@ -78,7 +81,8 @@ _ROWS := [
 
 DEFAULT := { step: "default", class: "any", cpuIntercept: 16, memFloor: 64, memIntercept: 0, memSlope: 4 }
 
-// The memory of `assemble` from the align report, by class and assembling feature:
+// The memory of a step from the report of an earlier step, by step, class and assembling
+// feature. The clone rows read the align report:
 //
 //     ram = max(memFloor, memIntercept + memPerMClones x M clones + memPerMReads x M aligned reads)
 //
@@ -90,10 +94,29 @@ DEFAULT := { step: "default", class: "any", cpuIntercept: 16, memFloor: 64, memI
 // uncapped wall time. Each row is at least 1.6 x the floor of every profiled sample of its
 // class and feature. The jobs have no retry, so the margin covers the scatter of the floors.
 _CLONE_ROWS := [
-	{ class: "none", feature: "CDR3", memFloor: 32, memIntercept: 26, memPerMClones: 8.3, memPerMReads: 0 },
-	{ class: "none", feature: "any", memFloor: 32, memIntercept: 10, memPerMClones: 16, memPerMReads: 0.32 },
-	{ class: "longRead", feature: "any", memFloor: 32, memIntercept: 6, memPerMClones: 5.4, memPerMReads: 0 }
+	{ step: "assemble", class: "none", feature: "CDR3", memFloor: 32, memIntercept: 26, memPerMClones: 8.3, memPerMReads: 0 },
+	{ step: "assemble", class: "none", feature: "any", memFloor: 32, memIntercept: 10, memPerMClones: 16, memPerMReads: 0.32 },
+	{ step: "assemble", class: "longRead", feature: "any", memFloor: 32, memIntercept: 6, memPerMClones: 5.4, memPerMReads: 0 },
+
+	// "cell", UMI rows, read from the `mitool refine-tags` report (report: "mitool-refine-tags"):
+	//
+	//     ram = max(input request, memPerMUmis x M UMIs)
+	//
+	// rounded up to a whole GiB, where `M UMIs` is the UMI tag's diversity after correction, in
+	// millions. The floor is the input row's.
+	// The steps hold one record per UMI, so memory follows the UMI count, not the input size: a
+	// library of cells rich in Ig mRNA (plasma cells) has about one read per UMI and many times
+	// the records of another library of the same size.
+	// Set from one published 10x 5' BCR dataset (Agrafiotis et al. 2023, iScience, ENA
+	// PRJEB64695): 26-59 M UMIs at 1.2-1.6 reads per UMI needed 32 to over 60 GiB in `assemble`;
+	// samples with under 3 M UMIs peaked at 17-22 GiB.
+	{ step: "refineTagsAndSort", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.0 },
+	{ step: "assemble", class: "cell", feature: "any", report: "mitool-refine-tags", memPerMUmis: 1.8 }
 ]
+
+// The step whose report a clone row reads, and the report file of that step: "json" for the
+// `--json-report` file, "text" for the `--report` one.
+_REPORT_FORMATS := { "align": "json", "mitool-refine-tags": "text" }
 
 _byKey := {}
 for row in _ROWS {
@@ -214,23 +237,23 @@ effective := func(row, res) {
 // features `features` (the preset's assemblingFeatures): the row of its feature, then the row
 // of "any". Undefined when the step is sized from its input alone.
 cloneRow := func(step, cls, features) {
-	if step != "assemble" {
-		return undefined
-	}
 	feature := is_array(features) && len(features) == 1 && features[0] == "CDR3" ? "CDR3" : "any"
 	fallback := undefined
 	for row in _CLONE_ROWS {
-		if row.class == cls && row.feature == feature {
+		if row.step != step || row.class != cls {
+			continue
+		}
+		if row.feature == feature {
 			return row
 		}
-		if row.class == cls && row.feature == "any" {
+		if row.feature == "any" {
 			fallback = row
 		}
 	}
 	return fallback
 }
 
-// sizedByReport returns true when `step` takes its memory from the align report: it has a
+// sizedByReport returns true when `step` takes its memory from a report: it has a
 // cloneRow and no override sets its memory, except a step override of memFloor alone.
 sizedByReport := func(step, cls, features, res) {
 	if is_undefined(cloneRow(step, cls, features)) {
@@ -260,8 +283,40 @@ reportRow := func(step, cls, features, res) {
 	return row
 }
 
-// ramFromReport returns the memory request of a cloneRow for the parsed align report, or
-// undefined when the report carries no clone estimate.
+// reportStep returns the key of the step whose report sizes `row`, a clone row.
+reportStep := func(row) {
+	return is_undefined(row.report) ? "align" : row.report
+}
+
+// reportSource returns the key of the step whose report sizes `step`, or undefined when `step`
+// has no cloneRow or `inPlan` (a set of step keys) lacks that step.
+reportSource := func(step, cls, features, inPlan) {
+	row := cloneRow(step, cls, features)
+	if is_undefined(row) || !inPlan[reportStep(row)] {
+		return undefined
+	}
+	return reportStep(row)
+}
+
+// reportFormat returns "json" or "text": which report file of step `key` the sizing reads.
+reportFormat := func(key) {
+	return _REPORT_FORMATS[key]
+}
+
+// parseReport returns the report of step `key` as the sizing reads it, from the bytes of its
+// file: the decoded JSON of the align report; { umis } for the `mitool refine-tags` text report,
+// umis undefined when the report has no UMI tag. Without UMI correction, MiTool prints
+// `UMI diversity` in place of `UMI output diversity`.
+parseReport := func(key, data) {
+	if reportFormat(key) == "json" {
+		return json.decode(data)
+	}
+	m := text.re_find("UMI (?:output )?diversity: ([0-9]+)", string(data), 1)
+	return { umis: is_undefined(m) ? undefined : int(m[0][1].text) }
+}
+
+// ramFromReport returns the memory of a clone row for a parsed align report, rounded up to a whole
+// GiB and at least the row's memFloor, or undefined when the report lacks the clone estimate.
 ramFromReport := func(row, report) {
 	if !is_map(report) || is_undefined(report.estimatedInitialClones) {
 		return undefined
@@ -270,6 +325,29 @@ ramFromReport := func(row, report) {
 	aligned := is_undefined(report.aligned) ? 0.0 : float(report.aligned) / 1000000.0
 	gib := int(math.ceil(row.memIntercept + row.memPerMClones * clones + row.memPerMReads * aligned))
 	return string(gib > row.memFloor ? gib : row.memFloor) + "GiB"
+}
+
+// reportRam returns the memory `step` runs with once its row's report is in hand (parseReport):
+// for a clone row, the report request; for a UMI row, the input request with its floor raised
+// to the UMI term. Undefined when the step is sized from its input alone or the report lacks
+// what its row reads.
+reportRam := func(step, cls, features, res, report) {
+	if !sizedByReport(step, cls, features, res) {
+		return undefined
+	}
+	row := reportRow(step, cls, features, res)
+	if is_undefined(row.memPerMUmis) {
+		return ramFromReport(row, report)
+	}
+	if !is_map(report) || is_undefined(report.umis) {
+		return undefined
+	}
+	eff := effective(lookup(step, cls), res).row
+	gib := int(math.ceil(row.memPerMUmis * float(report.umis) / 1000000.0))
+	if gib > eff.memFloor {
+		eff.memFloor = gib
+	}
+	return ram(eff)
 }
 
 // apply sets the CPU, memory, scratch and queue of `cmd` from `row`. `res` carries the
@@ -298,5 +376,9 @@ export {
 	sizedByReport: sizedByReport,
 	reportRow: reportRow,
 	ramFromReport: ramFromReport,
+	reportSource: reportSource,
+	reportFormat: reportFormat,
+	parseReport: parseReport,
+	reportRam: reportRam,
 	apply: apply
 }
