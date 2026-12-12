@@ -39,6 +39,7 @@ self.body(func(inputs) {
 	mixcrExportPresetCmdBuilder := mixcrCmd.base(mixcrSw).
 		name("mixcr exportPreset").
 		inLightQueue().
+		cpu(1).
 		mem("512MiB").
 		arg("exportPreset")
 
@@ -85,6 +86,7 @@ self.body(func(inputs) {
 	mixcrForBackCmd := mixcrCmd.base(mixcrSw).
 		name("mixcr presetSpecificationsForBack").
 		inLightQueue().
+		cpu(1).
 		mem("512MiB").
 		arg("presetSpecificationsForBack").
 		addFile("preset.yaml", mixcrExportPresetCmd.getFile("preset.json")).
