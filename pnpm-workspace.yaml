@@ -7,18 +7,18 @@ packages:
   - workflow
 
 catalog:
-  "@milaboratories/ts-builder": 1.8.0
+  "@milaboratories/ts-builder": 1.9.1
   "@milaboratories/ts-configs": 1.4.1
-  "@platforma-sdk/workflow-tengo": 7.4.0
-  "@platforma-sdk/model": 1.88.16
-  "@platforma-sdk/ui-vue": 1.88.16
-  "@platforma-sdk/tengo-builder": 4.1.36
-  "@platforma-sdk/package-builder": 3.17.0
-  "@platforma-sdk/block-tools": 2.19.1
+  "@platforma-sdk/workflow-tengo": 7.5.1
+  "@platforma-sdk/model": 1.98.6
+  "@platforma-sdk/ui-vue": 1.98.6
+  "@platforma-sdk/tengo-builder": 4.1.39
+  "@platforma-sdk/package-builder": 3.18.2
+  "@platforma-sdk/block-tools": 2.24.6
   "@platforma-sdk/block-kind": 1.1.1
 
-  "@platforma-sdk/test": 1.88.16
-  "@milaboratories/helpers": 1.14.7
+  "@platforma-sdk/test": 1.98.7
+  "@milaboratories/helpers": 1.15.0
 
   "@platforma-open/milaboratories.software-mixcr": 4.7.0-415-develop
   "@platforma-open/milaboratories.software-binary-collection": 1.0.12
@@ -30,9 +30,9 @@ catalog:
   "es-toolkit": 1.42.0
 
   "typescript": ~5.6.3
-  "turbo": ^2.5.8
+  "turbo": ~2.11.10
 
-  "vitest": ^4.0.18
+  "vitest": ^4.1.12
   "eslint": ^9.38.0
 
   "@vueuse/core": ^13.6.0
@@ -43,9 +43,21 @@ catalog:
   "@changesets/cli": ^2.29.7
   "js-yaml": ^4.1.0
   "shx": ^0.4.0
+  "cross-env": ~10.1.0
   "@zip.js/zip.js": ^2.8.8
   "@types/wicg-file-system-access": ^2023.10.7
 
   # other blocks used in tests
 
   "@platforma-open/milaboratories.samples-and-data": ^1.18.0
+minimumReleaseAgeExclude:
+  - "@milaboratories/*"
+  - "@platforma-sdk/*"
+  - "@platforma-open/*"
+  - "@milaboratories-poc/*"
+allowBuilds:
+  "@milaboratories/tengo-tester": false
+  esbuild: false
+  protobufjs: false
+  "@milaboratories/pframes-rs-node": true
+  "@platforma-open/milaboratories.software-mixcr": false
