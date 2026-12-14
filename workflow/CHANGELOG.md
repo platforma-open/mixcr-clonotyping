@@ -1,5 +1,12 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.workflow
 
+## 3.34.1
+
+### Patch Changes
+
+- 459f882: Runs with many samples no longer fail with "cannot eval template: context deadline exceeded".
+- 459f882: Update the SDK to 1.98.
+
 ## 3.34.0
 
 ### Minor Changes

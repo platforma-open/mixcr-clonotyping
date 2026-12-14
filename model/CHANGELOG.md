@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.model
 
+## 3.34.1
+
+### Patch Changes
+
+- 459f882: Update the SDK to 1.98.
+
 ## 1.31.2
 
 ### Patch Changes
