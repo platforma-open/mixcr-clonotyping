@@ -25,20 +25,22 @@ export function paramDefaults(): Pick<
  *
  * `tableState` is view state and never crosses the boundary. File-valued fields are dropped
  * unless they are `index://` handles: an `upload://` handle names an import local to this
- * machine and would resolve nowhere else.
+ * machine and would resolve nowhere else. The library file's gzip flag and species describe the
+ * file, so they cross only with it.
  */
 export function templateParams(data: BlockData): BlockParams {
+  const libraryFile = portableHandle(data.libraryFile);
   return {
     input: data.input,
     inputLibrary: data.inputLibrary,
-    libraryFile: portableHandle(data.libraryFile),
-    isLibraryFileGzipped: data.isLibraryFileGzipped,
+    libraryFile,
+    isLibraryFileGzipped: libraryFile === undefined ? undefined : data.isLibraryFileGzipped,
 
     preset: portablePreset(data.preset),
     presetCommonName: data.presetCommonName,
     isGenericPreset: data.isGenericPreset,
     species: data.species,
-    customSpecies: data.customSpecies,
+    customSpecies: libraryFile === undefined ? undefined : data.customSpecies,
     materialType: data.materialType,
     leftAlignmentMode: data.leftAlignmentMode,
     rightAlignmentMode: data.rightAlignmentMode,
@@ -74,24 +76,27 @@ export function templateParams(data: BlockData): BlockParams {
  * default from {@link paramDefaults}. The two file fields are the exception: the projection
  * drops a local `upload://` file, so params without one say nothing about it, and the data keeps
  * a local library file or preset file of its own. A portable `index://` file would have been
- * projected, so it is unset like any other field.
+ * projected, so it is unset like any other field. The library file's gzip flag and species go
+ * with the file: params set them only when they bring a library file, and otherwise the data
+ * keeps its own, so a kept local `.json.gz` library keeps the flag and species it needs.
  *
  * Never projected, so kept: `stepResources`, the `listStepsParams` snapshot and `tableState`.
  */
 export function applyParams(data: BlockData, params: BlockParams): BlockData {
   const defaults = paramDefaults();
+  const library = params.libraryFile === undefined ? data : params;
   return {
     ...data,
     input: params.input,
     inputLibrary: params.inputLibrary,
     libraryFile: params.libraryFile ?? localHandle(data.libraryFile),
-    isLibraryFileGzipped: params.isLibraryFileGzipped,
+    isLibraryFileGzipped: library.isLibraryFileGzipped,
 
     preset: params.preset ?? localPreset(data.preset),
     presetCommonName: params.presetCommonName,
     isGenericPreset: params.isGenericPreset,
     species: params.species,
-    customSpecies: params.customSpecies,
+    customSpecies: library.customSpecies,
     materialType: params.materialType,
     leftAlignmentMode: params.leftAlignmentMode,
     rightAlignmentMode: params.rightAlignmentMode,

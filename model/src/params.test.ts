@@ -207,4 +207,36 @@ describe("applyParams", () => {
     expect(replaced.libraryFile).toBe(libraryFile);
     expect(replaced.preset).toEqual({ type: "name", name: "generic-amplicon" });
   });
+
+  test("keeps the gzip flag and species of a local library file it keeps", () => {
+    const current: BlockData = {
+      ...configured(),
+      libraryFile: uploadFile("/home/user/library.json.gz"),
+      isLibraryFileGzipped: true,
+      customSpecies: "lama",
+    };
+    for (const params of [{}, templateParams(defaults()), { isLibraryFileGzipped: false }]) {
+      const kept = applyParams(current, asReceived(params));
+      expect(kept.libraryFile).toBe(current.libraryFile);
+      expect(kept.isLibraryFileGzipped).toBe(true);
+      expect(kept.customSpecies).toBe("lama");
+    }
+  });
+
+  test("takes the gzip flag and species of a library file the params bring", () => {
+    const current: BlockData = {
+      ...configured(),
+      libraryFile: uploadFile("/home/user/library.json.gz"),
+      isLibraryFileGzipped: true,
+      customSpecies: "lama",
+    };
+    const libraryFile = indexFile("libraries/other.json");
+    const replaced = applyParams(
+      current,
+      asReceived({ libraryFile, isLibraryFileGzipped: false, customSpecies: "mmu" }),
+    );
+    expect(replaced.libraryFile).toBe(libraryFile);
+    expect(replaced.isLibraryFileGzipped).toBe(false);
+    expect(replaced.customSpecies).toBe("mmu");
+  });
 });
