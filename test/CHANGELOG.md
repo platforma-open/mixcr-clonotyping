@@ -1,5 +1,12 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.test
 
+## 1.14.15
+
+### Patch Changes
+
+- Updated dependencies [459f882]
+  - @platforma-open/milaboratories.mixcr-clonotyping-2.model@3.34.1
+
 ## 1.14.14
 
 ### Patch Changes

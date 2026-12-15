@@ -12,7 +12,6 @@ presetArgs := import(":preset-args")
 
 calculatePresetInfoTpl := assets.importTemplate(":calculate-preset-info")
 processTpl := assets.importTemplate(":process")
-exportReportTpl := assets.importTemplate(":export-report")
 
 wf.setPreRun(assets.importTemplate(":prerun"))
 

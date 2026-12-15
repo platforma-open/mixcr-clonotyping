@@ -1,5 +1,13 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.ui
 
+## 3.34.1
+
+### Patch Changes
+
+- 459f882: Update the SDK to 1.98.
+- Updated dependencies [459f882]
+  - @platforma-open/milaboratories.mixcr-clonotyping-2.model@3.34.1
+
 ## 1.30.2
 
 ### Patch Changes
