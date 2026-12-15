@@ -1,5 +1,15 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.model
 
+## 3.35.0
+
+### Minor Changes
+
+- 57b8328: Declare `applyParams`, the inverse of `templateParams`: params are written onto the block's data, keeping per-step resource overrides, the table view state and local files the params cannot describe. A kept local library file keeps its gzip flag and species; params set those two only together with a library file of their own.
+
+### Patch Changes
+
+- 383b81a: Migrate data of old versions that leaves the receptor chains, the block label or the clone clustering mode unset to the values the block ran with: all three receptor groups, an empty label and the default clustering. A block with unset chains runs again with all three receptor groups, as old versions ran it.
+
 ## 3.34.1
 
 ### Patch Changes
