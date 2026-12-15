@@ -242,6 +242,8 @@ TestParseReport := func() {
 	test.isTrue(is_undefined(rs.parseReport("mitool-refine-tags", bytes("CELL output diversity: 81051 (29.24%)\n")).umis))
 	// Without UMI correction.
 	test.isEqual(2171208, rs.parseReport("mitool-refine-tags", bytes("UMI report:\n  UMI diversity: 2171208\n")).umis)
+	// Only the tag named UMI, not one whose name ends in it.
+	test.isEqual(7, rs.parseReport("mitool-refine-tags", bytes("  RUMI output diversity: 5\n  UMI output diversity: 7\n")).umis)
 	test.isEqual(30174007, rs.parseReport("align", bytes("{\"aligned\": 30174007}")).aligned)
 }
 

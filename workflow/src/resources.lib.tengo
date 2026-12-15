@@ -94,11 +94,11 @@ DEFAULT := { step: "default", class: "any", cpuIntercept: 16, memFloor: 64, memI
 // uncapped wall time. Each row is at least 1.6 x the floor of every profiled sample of its
 // class and feature. The jobs have no retry, so the margin covers the scatter of the floors.
 _CLONE_ROWS := [
-	{ step: "assemble", class: "none", feature: "CDR3", memFloor: 32, memIntercept: 26, memPerMClones: 8.3, memPerMReads: 0 },
-	{ step: "assemble", class: "none", feature: "any", memFloor: 32, memIntercept: 10, memPerMClones: 16, memPerMReads: 0.32 },
-	{ step: "assemble", class: "longRead", feature: "any", memFloor: 32, memIntercept: 6, memPerMClones: 5.4, memPerMReads: 0 },
+	{ step: "assemble", class: "none", feature: "CDR3", report: "align", memFloor: 32, memIntercept: 26, memPerMClones: 8.3, memPerMReads: 0 },
+	{ step: "assemble", class: "none", feature: "any", report: "align", memFloor: 32, memIntercept: 10, memPerMClones: 16, memPerMReads: 0.32 },
+	{ step: "assemble", class: "longRead", feature: "any", report: "align", memFloor: 32, memIntercept: 6, memPerMClones: 5.4, memPerMReads: 0 },
 
-	// "cell", UMI rows, read from the `mitool refine-tags` report (report: "mitool-refine-tags"):
+	// "cell", UMI rows, read from the `mitool refine-tags` report:
 	//
 	//     ram = max(input request, memPerMUmis x M UMIs)
 	//
@@ -283,19 +283,14 @@ reportRow := func(step, cls, features, res) {
 	return row
 }
 
-// reportStep returns the key of the step whose report sizes `row`, a clone row.
-reportStep := func(row) {
-	return is_undefined(row.report) ? "align" : row.report
-}
-
 // reportSource returns the key of the step whose report sizes `step`, or undefined when `step`
 // has no cloneRow or `inPlan` (a set of step keys) lacks that step.
 reportSource := func(step, cls, features, inPlan) {
 	row := cloneRow(step, cls, features)
-	if is_undefined(row) || !inPlan[reportStep(row)] {
+	if is_undefined(row) || !inPlan[row.report] {
 		return undefined
 	}
-	return reportStep(row)
+	return row.report
 }
 
 // reportFormat returns "json" or "text": which report file of step `key` the sizing reads.
@@ -311,7 +306,7 @@ parseReport := func(key, data) {
 	if reportFormat(key) == "json" {
 		return json.decode(data)
 	}
-	m := text.re_find("UMI (?:output )?diversity: ([0-9]+)", string(data), 1)
+	m := text.re_find("(?m)^\\s*UMI (?:output )?diversity: ([0-9]+)", string(data), 1)
 	return { umis: is_undefined(m) ? undefined : int(m[0][1].text) }
 }
 
