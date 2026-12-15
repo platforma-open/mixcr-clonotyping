@@ -15,7 +15,6 @@ json := import("json")
 self.defineOutputs("qcReportTable")
 
 mixcrSw := assets.importSoftware("@platforma-open/milaboratories.software-mixcr:memory-from-limits")
-ptablerSw := assets.importSoftware("@platforma-open/milaboratories.software-ptabler:main")
 
 // The one-row-per-sample counting runs leave memory to the SDK, which sizes each run from
 // the blob size of that sample's TSVs, with this floor. The bulk counts stream, but the
