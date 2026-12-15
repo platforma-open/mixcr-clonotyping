@@ -14,6 +14,8 @@ export type StepRule = {
  * What `step-defaults.tpl.tengo` reports: the planned steps, or why there are none. `cloneFloor`
  * is set on a step sized from align's clone estimate: the least memory that sizing grants.
  * `sizedBy` is "umis" on a step sized from the UMI count, which only raises `defaultRule`.
+ * `retries` is true where the backend retries an out-of-memory job: `defaultRule` and `cloneFloor`
+ * are then the lowered first attempt, and each retry doubles the request.
  */
 export type StepDefaults =
   | {
@@ -23,6 +25,7 @@ export type StepDefaults =
         defaultRule: StepRule;
         cloneFloor?: number;
         sizedBy?: "umis";
+        retries?: true;
       }[];
       error?: undefined;
     }

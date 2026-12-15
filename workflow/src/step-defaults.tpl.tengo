@@ -57,14 +57,19 @@ self.body(func(inputs) {
 			continue
 		}
 		seen[c.key] = true
-		step := { step: c.key, class: stepClass, defaultRule: _ruleOf(row) }
+		// Where the backend retries an OOM, the rule shown is the lowered first attempt.
+		first := resources.firstAttempt(row)
+		step := { step: c.key, class: stepClass, defaultRule: _ruleOf(first.row) }
+		if first.retries {
+			step.retries = true
+		}
 		// A step sized from a report: by the align report's clone estimate, with that sizing's
 		// floor, or on "cell" by the UMI count of `mitool refine-tags`, which keeps the input
 		// row's floor. A memFloor override replaces the floor.
 		if !is_undefined(resources.reportSource(c.key, stepClass, features, inPlan)) {
 			clone := resources.cloneRow(c.key, stepClass, features)
 			if is_undefined(clone.memPerMUmis) {
-				step.cloneFloor = clone.memFloor
+				step.cloneFloor = first.retries ? resources.forRetry(clone).memFloor : clone.memFloor
 			} else {
 				step.sizedBy = "umis"
 			}
