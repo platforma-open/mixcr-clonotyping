@@ -115,7 +115,78 @@ TestCpuSlopeScalesWithTheInput := func() {
 _fakeCmd := func() {
 	cmd := {}
 	cmd.resources = func(r) { cmd.queue = r.queue; cmd.onCPU = r.onCPU; return cmd }
+	cmd.oomRetry = func() { cmd.oomRetries = 2; return cmd }
 	return cmd
+}
+
+_retries := func(queue) { return true }
+_noRetries := func(queue) { return false }
+
+TestWithoutRetriesTheRequestIsUnchanged := func() {
+	cmd := rs.applyWith(_fakeCmd(), rs.lookup("align", "none"), {}, undefined, _noRetries)
+	test.isEqual("16GiB", cmd.onCPU.ram)
+	test.isTrue(is_undefined(cmd.oomRetries))
+}
+
+TestWithRetriesAnInputRowStartsAtItsRetryScale := func() {
+	// 0.675 of the row, floor and intercept rounded up: max(32, 6 + 14 x GiB) becomes
+	// max(22, 5 + 9.45 x GiB).
+	cmd := rs.applyWith(_fakeCmd(), rs.lookup("refineTagsAndSort", "any"), {}, undefined, _retries)
+	test.isEqual(_gib(22), _evalSize(cmd.onCPU.ram, _gib(1)))
+	test.isEqual(_gib(100), _evalSize(cmd.onCPU.ram, _gib(10)))
+	test.isEqual(2, cmd.oomRetries)
+	// align 16 GiB: 10.8, rounded up.
+	test.isEqual("11GiB", rs.applyWith(_fakeCmd(), rs.lookup("align", "none"), {}, undefined, _retries).onCPU.ram)
+	// An unprofiled step keeps its request.
+	test.isEqual(_gib(64), _evalSize(rs.applyWith(_fakeCmd(), rs.lookup("unknownStep", "any"), {}, undefined, _retries).onCPU.ram, _gib(1)))
+}
+
+TestPlanKeepsItsRequestAndRetriesOnTheLightQueue := func() {
+	queues := []
+	seen := func(queue) {
+		queues = append(queues, queue)
+		return true
+	}
+	cmd := rs.applyWith(_fakeCmd(), rs.lookup("plan", "any"), {}, undefined, seen)
+	test.isEqual(["light"], queues)
+	test.isEqual("light", cmd.queue)
+	// plan reads no data, so it keeps its 4 GiB.
+	test.isEqual("4GiB", cmd.onCPU.ram)
+	test.isEqual(2, cmd.oomRetries)
+	test.isEqual("4GiB", rs.applyWith(_fakeCmd(), rs.lookup("plan", "any"), {}, undefined, _noRetries).onCPU.ram)
+}
+
+TestWithRetriesACloneRowStartsAt80Percent := func() {
+	report := { estimatedInitialClones: 10000000, aligned: 100000000 }
+	// max(32, 10 + 16 x 10 + 0.32 x 100) = 202 becomes max(26, 8 + 12.8 x 10 + 0.256 x 100) = 162
+	test.isEqual("202GiB", rs.reportRamWith("assemble", "none", ["VDJRegion"], {}, report, _noRetries))
+	test.isEqual("162GiB", rs.reportRamWith("assemble", "none", ["VDJRegion"], {}, report, _retries))
+	test.isTrue(is_undefined(rs.reportRamWith("assemble", "none", ["VDJRegion"], {}, {}, _retries)))
+}
+
+TestWithRetriesTheUMITermIsKeptAndTheInputFloorLowered := func() {
+	// 1.0 x 50 M UMIs raises the floor to 50, with or without retries.
+	report := { umis: 50000000 }
+	test.isEqual(_gib(50), _evalSize(rs.reportRamWith("refineTagsAndSort", "cell", [], {}, report, _noRetries), _gib(1)))
+	test.isEqual(_gib(50), _evalSize(rs.reportRamWith("refineTagsAndSort", "cell", [], {}, report, _retries), _gib(1)))
+	// 1 M UMIs: the input row's floor, 32, or 22 with retries.
+	few := { umis: 1000000 }
+	test.isEqual(_gib(32), _evalSize(rs.reportRamWith("refineTagsAndSort", "cell", [], {}, few, _noRetries), _gib(1)))
+	test.isEqual(_gib(22), _evalSize(rs.reportRamWith("refineTagsAndSort", "cell", [], {}, few, _retries), _gib(1)))
+}
+
+TestWithRetriesAMemoryOverrideIsKeptAndNotRetried := func() {
+	for res in [{ perProcessMemGB: 24 }, { stepResources: { align: { memFloor: 40 } } }] {
+		cmd := rs.applyWith(_fakeCmd(), rs.lookup("align", "none"), res, undefined, _retries)
+		test.isEqual(rs.applyWith(_fakeCmd(), rs.lookup("align", "none"), res, undefined, _noRetries).onCPU.ram, cmd.onCPU.ram)
+		test.isTrue(is_undefined(cmd.oomRetries))
+	}
+	// A step memFloor on report-sized assemble keeps the report sizing with the user floor, not retried.
+	floor := { stepResources: { assemble: { memFloor: 250 } } }
+	fixedRam := rs.reportRamWith("assemble", "none", ["VDJRegion"], floor, { estimatedInitialClones: 10000000, aligned: 100000000 }, _retries)
+	cmd := rs.applyWith(_fakeCmd(), rs.lookup("assemble", "none"), floor, fixedRam, _retries)
+	test.isEqual("250GiB", cmd.onCPU.ram)
+	test.isTrue(is_undefined(cmd.oomRetries))
 }
 
 TestTheMemoryOverrideReplacesTheRow := func() {
@@ -220,8 +291,58 @@ TestCloneRowsByClassAndFeature := func() {
 	test.isEqual(8.3, rs.cloneRow("assemble", "none", ["CDR3"]).memPerMClones)
 	test.isEqual(5.4, rs.cloneRow("assemble", "longRead", ["CDR3"]).memPerMClones)
 	test.isTrue(is_undefined(rs.cloneRow("assemble", "umi", ["CDR3"])))
-	test.isTrue(is_undefined(rs.cloneRow("assemble", "cell", ["VDJRegion"])))
+	test.isEqual(1.8, rs.cloneRow("assemble", "cell", ["VDJRegion"]).memPerMUmis)
+	test.isEqual(1.0, rs.cloneRow("refineTagsAndSort", "cell", ["VDJRegion"]).memPerMUmis)
+	test.isTrue(is_undefined(rs.cloneRow("refineTagsAndSort", "none", ["VDJRegion"])))
 	test.isTrue(is_undefined(rs.cloneRow("qc", "none", ["VDJRegion"])))
+}
+
+TestReportSources := func() {
+	test.isEqual("json", rs.reportFormat("align"))
+	test.isEqual("text", rs.reportFormat("mitool-refine-tags"))
+	tenX := { "mitool-refine-tags": true, refineTagsAndSort: true, assemble: true }
+	test.isEqual("mitool-refine-tags", rs.reportSource("assemble", "cell", ["VDJRegion"], tenX))
+	test.isTrue(is_undefined(rs.reportSource("assemble", "cell", ["VDJRegion"], { assemble: true })))
+	test.isTrue(is_undefined(rs.reportSource("align", "cell", ["VDJRegion"], tenX)))
+}
+
+TestParseReport := func() {
+	refineTags := "CELL correction report:\n  CELL output diversity: 81051 (29.24%)\n" +
+		"UMI correction report:\n  UMI input diversity: 2171208\n  UMI output diversity: 1993454 (91.81%)\n"
+	test.isEqual(1993454, rs.parseReport("mitool-refine-tags", bytes(refineTags)).umis)
+	test.isTrue(is_undefined(rs.parseReport("mitool-refine-tags", bytes("CELL output diversity: 81051 (29.24%)\n")).umis))
+	// Without UMI correction.
+	test.isEqual(2171208, rs.parseReport("mitool-refine-tags", bytes("UMI report:\n  UMI diversity: 2171208\n")).umis)
+	// Only the tag named UMI, not one whose name ends in it.
+	test.isEqual(7, rs.parseReport("mitool-refine-tags", bytes("  RUMI output diversity: 5\n  UMI output diversity: 7\n")).umis)
+	test.isEqual(30174007, rs.parseReport("align", bytes("{\"aligned\": 30174007}")).aligned)
+}
+
+// Parsed `mitool refine-tags` reports: a library rich in plasma cells, at about one read per UMI,
+// and one of other B cells.
+_marrow := { umis: 58786670 }
+_spleen := { umis: 2821845 }
+
+TestUmiCountRaisesCellRefineAndAssemble := func() {
+	cell := ["VDJRegion"]
+	ramOf := func(step, report, sizeBytes) {
+		return _evalSize(rs.reportRam(step, "cell", cell, {}, report), sizeBytes)
+	}
+	// 1.8 x 58.79 = 105.8 and 1.0 x 58.79 = 58.8, rounded up, over a smaller input request.
+	test.isEqual(_gib(106), ramOf("assemble", _marrow, _gib(2)))
+	test.isEqual(_gib(59), ramOf("refineTagsAndSort", _marrow, _gib(2)))
+	// A larger input request wins.
+	test.isEqual(_gib(200), ramOf("assemble", _marrow, _gib(20)))
+	// Few UMIs: the UMI term is under the floor, so the input row is unchanged.
+	test.isEqual(_ram("assemble", "cell", _gib(10)), ramOf("assemble", _spleen, _gib(10)))
+	test.isEqual(_ram("refineTagsAndSort", "cell", _gib(2)), ramOf("refineTagsAndSort", _spleen, _gib(2)))
+	// No UMI count, or a memory override: the input sizing.
+	test.isTrue(is_undefined(rs.reportRam("assemble", "cell", cell, {}, { umis: undefined })))
+	test.isTrue(is_undefined(rs.reportRam("assemble", "cell", cell, { perProcessMemGB: 100 }, _marrow)))
+	// A step floor replaces the row's floor; the UMI term still applies above it.
+	floor := func(gib) { return { stepResources: { assemble: { memFloor: gib } } } }
+	test.isEqual(_gib(200), _evalSize(rs.reportRam("assemble", "cell", cell, floor(200), _marrow), _gib(2)))
+	test.isEqual(_gib(106), _evalSize(rs.reportRam("assemble", "cell", cell, floor(16), _marrow), _gib(2)))
 }
 
 TestRamFromReport := func() {

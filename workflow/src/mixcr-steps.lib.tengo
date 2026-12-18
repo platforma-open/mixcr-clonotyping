@@ -66,6 +66,8 @@ _command := func(args, written, blockFiles, readsPattern) {
 			c.save = append(c.save, arg)
 			if args[i - 1] == "--json-report" {
 				c.jsonReport = arg
+			} else {
+				c.textReport = arg
 			}
 		} else if written[arg] {
 			c.stageSteps = append(c.stageSteps, arg)
@@ -104,12 +106,12 @@ stepsOf := func(stepsFile) {
 // commands returns { commands, clns, qcJson } for a step list.
 //
 // Each command is { key, logKey, args, stageSteps, stageReads, stageBlock, save, jsonReport,
-// writesFinalOutput }: stageSteps and stageBlock list file names, stageReads is true when the
-// step reads the reads, save lists the files the step writes, jsonReport is the one of them the
-// step's `--json-report` names (undefined without that option), and writesFinalOutput is true
-// when one of them is the clones or the qc result. logKey leads with the run position, zero-padded,
-// so the step that has got furthest sorts last. clns is the file `qc` reads, qcJson the report
-// `qc` writes.
+// textReport, writesFinalOutput }: stageSteps and stageBlock list file names, stageReads is true
+// when the step reads the reads, save lists the files the step writes, jsonReport and textReport
+// are the ones of them the step's `--json-report` and `--report` name (undefined without that
+// option), and writesFinalOutput is true when one of them is the clones or the qc result. logKey
+// leads with the run position, zero-padded, so the step that has got furthest sorts last. clns is
+// the file `qc` reads, qcJson the report `qc` writes.
 //
 // blockFiles is keyed by the file names the block provides; readsPattern is the argument that
 // names the reads.
