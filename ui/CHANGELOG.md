@@ -1,5 +1,15 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.ui
 
+## 3.35.1
+
+### Patch Changes
+
+- e60cc42: On servers that retry out-of-memory jobs, MiXCR steps first request less memory (about two thirds of today's request; 80% for `assemble` sized from the clone estimate), and each automatic retry doubles it. Step settings show the lowered first request.
+- 5b24c8a: Give single-cell samples rich in plasma cells more memory for `refineTagsAndSort` and `assemble`, so they no longer run out of memory.
+- Updated dependencies [e60cc42]
+- Updated dependencies [5b24c8a]
+  - @platforma-open/milaboratories.mixcr-clonotyping-2.model@3.35.1
+
 ## 3.35.0
 
 ### Patch Changes
