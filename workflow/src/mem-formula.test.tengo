@@ -21,7 +21,7 @@ _evalClns := func(node, sizeBytes) {
 
 
 TestExportRam := func() {
-	// ram = clamp(8 GiB + perByte x size(clns), floor, 256 GiB)
+	// ram = max(8 GiB + perByte x size(clns), floor)
 
 	// The floor carries an empty or small .clns. At perByte 32 it binds up to 0.25 GiB.
 	test.isEqual(_gib(16), _evalClns(mf.exportRam(undefined, 16, 32), 0))
@@ -46,8 +46,9 @@ TestExportRam := func() {
 	// the 20.0 GiB that 0.35 GiB of .clns needs by the fit.
 	test.isEqual(_gib(24), _evalClns(mf.exportRam(undefined, 24, 30), _gib(35) / 100))
 
-	// The ceiling binds.
-	test.isEqual(_gib(256), _evalClns(mf.exportRam(undefined, 16, 32), _gib(8)))
+	// No ceiling: large .clns files get the linear value. 8 + 32 x 8 = 264; 8 + 32 x 20 = 648.
+	test.isEqual(_gib(264), _evalClns(mf.exportRam(undefined, 16, 32), _gib(8)))
+	test.isEqual(_gib(648), _evalClns(mf.exportRam(undefined, 16, 32), _gib(20)))
 
 	// The Advanced Settings override raises the floor. It does not replace the rule.
 	test.isEqual(_gib(48), _evalClns(mf.exportRam(48, 16, 32), 0))
@@ -60,13 +61,12 @@ TestExportRam := func() {
 	test.isEqual(_gib(40), _evalClns(mf.exportRam(5, 16, 32), _gib(1)))
 	test.isEqual(_gib(24), _evalClns(mf.exportRam(5, 24, 32), 0))
 
-	// An override ABOVE the 256 GiB cap raises the cap. Leaving the cap where it is would
-	// give between() lo > hi, which it asserts against. 400 is a real configured value.
+	// A large override is a floor like any other: it binds while the data term is below it,
+	// and the data term wins above it. 8 + 30 x 20 = 608.
 	test.isEqual(_gib(400), _evalClns(mf.exportRam(400, 16, 30), _gib(1)))
 	test.isEqual(_gib(400), _evalClns(mf.exportRam(400, 16, 30), 0))
 	test.isEqual(_gib(400), f.fallbackOf(mf.exportRam(400, 16, 30)))
-	// At the cap exactly, nothing changes.
-	test.isEqual(_gib(256), _evalClns(mf.exportRam(256, 16, 30), 0))
+	test.isEqual(_gib(608), _evalClns(mf.exportRam(400, 16, 30), _gib(20)))
 
 	// Backends that cannot evaluate formulas fall back to the floor.
 	test.isEqual(_gib(16), f.fallbackOf(mf.exportRam(undefined, 16, 32)))
