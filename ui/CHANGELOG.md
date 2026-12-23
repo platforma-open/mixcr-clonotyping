@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.mixcr-clonotyping.ui
 
+## 3.35.2
+
+### Patch Changes
+
+- @platforma-open/milaboratories.mixcr-clonotyping-2.model@3.35.2
+
 ## 3.35.1
 
 ### Patch Changes

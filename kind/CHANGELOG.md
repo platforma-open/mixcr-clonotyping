@@ -1,5 +1,11 @@
 # @platforma-open/milaboratories.mixcr-clonotyping-2.kind
 
+## 1.3.1
+
+### Patch Changes
+
+- a357efc: Clonotype exports of very large samples get all the memory they need
+
 ## 1.3.0
 
 ### Minor Changes
